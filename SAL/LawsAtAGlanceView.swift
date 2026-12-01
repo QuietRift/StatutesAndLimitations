@@ -42,6 +42,26 @@ struct LawsAtAGlanceView: View {
         ]
     }
 
+    private var footerText: String {
+        var text = "Tap a topic to ask SAL. SAL gives general information, not legal advice."
+        let library = LawLibrary.shared
+        if let date = Self.libraryDate(library.generatedAt) {
+            let sources = state == .michigan
+                ? "the Michigan Legislature, Michigan State Police, and the U.S. Constitution"
+                : "the U.S. Constitution"
+            text += " Answers are based on official text from \(sources), last updated \(date)."
+        }
+        return text
+    }
+
+    private static func libraryDate(_ isoDate: String) -> String? {
+        let parts = isoDate.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return nil }
+        return date.formatted(date: .long, time: .omitted)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -76,7 +96,7 @@ struct LawsAtAGlanceView: View {
                 } header: {
                     Text("\(state.name) topics")
                 } footer: {
-                    Text("Tap a topic to ask SAL. SAL gives general information, not legal advice.")
+                    Text(footerText)
                 }
             }
             .navigationTitle("Laws At A Glance")

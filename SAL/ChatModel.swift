@@ -154,15 +154,19 @@ final class ChatModel {
         heardWakeWord = false
         // The model answers in the question's language, so voice the reply in that language.
         speech.languageHint = SpeechLanguage.detectLanguage(of: prompt) ?? language.languageCode
+        // Look up the official law text the answer should rest on.
+        let previousQuestion = messages.last { $0.role == .user }?.text
+        let grounding = LawLibrary.shared.search(prompt, state: state, previousQuestion: previousQuestion)
         messages.append(Message(role: .user, text: prompt))
-        let reply = Message(role: .assistant, text: "")
+        let sources = LawLibrary.citations(for: grounding)
+        let reply = Message(role: .assistant, text: "", sources: sources.isEmpty ? nil : sources)
         messages.append(reply)
         isThinking = true
 
         replyTask = Task {
             var spokenCount = 0
             do {
-                for try await partial in responder.streamReply(to: prompt) {
+                for try await partial in responder.streamReply(to: prompt, grounding: grounding) {
                     // Look the reply up by ID; the conversation may have been reset mid-stream.
                     guard let index = messages.firstIndex(where: { $0.id == reply.id }) else { break }
                     messages[index].text = partial

@@ -9,6 +9,7 @@ There are no third-party packages and no network AI services.
 
 - **Welcome and state selection** (`WelcomeView`, `StateLocationManager`, `StateSelectionView`, `USState`): finds your state from one approximate location, or lets you pick it yourself.
 - **Chat** (`ChatView`, `ChatModel`, `LocalAssistant`): ask SAL by typing or by voice. Replies stream in and are read aloud. Turn on the ear button for hands-free "Hey SAL".
+- **Official law text** (`LawLibrary`, `LawLibrary.json`): each question is matched against bundled official law text, and the best passages are handed to the model so answers cite real sections. Sources appear as links under each answer. See "Official sources" below.
 - **Laws At A Glance** (`LawsAtAGlanceView`): quick topics that send a ready-made question to Chat.
 - **History** (`HistoryView`, `ChatHistoryStore`): past conversations, saved as JSON on this device only.
 - **Voice** (`SpeechServices`, `SpeechLanguage`): on-device speech recognition (`SpeechAnalyzer`) and speech output (`AVSpeechSynthesizer`) in a dozen languages.
@@ -73,6 +74,26 @@ The full app also uses these keys, which are already in `SAL/Info.plist`:
 
 Merge the included `PrivacyInfo.xcprivacy` UserDefaults declaration into your existing privacy manifest if you already have one. Its `CA92.1` reason covers settings readable only by this app. Reassess the full app's privacy details when adding features or SDKs.
 
+## Official sources
+
+SAL doesn't rely on the model's memory of the law. `SAL/LawLibrary.json` holds official text, and `LawLibrary` picks the passages that fit each question (on the device, with no network). The model is told to answer from those passages and to say when they don't cover the question.
+
+| Source | What SAL uses | How it's pulled |
+| --- | --- | --- |
+| [Michigan Legislature](https://legislature.mi.gov/documents/mcl/) | Michigan Vehicle Code (MCL 257), Penal Code, Code of Criminal Procedure, search warrants, concealed pistol licenses, marijuana act, no-fault insurance, Michigan Constitution art. I §§ 11, 17, 20 | Official XML files the Legislature publishes for automated use |
+| [National Archives](https://www.archives.gov/founding-docs/bill-of-rights-transcript) | U.S. Constitution, 4th, 5th, 6th and 14th (§ 1) Amendments | Official transcription pages |
+| [Michigan State Police](https://www.michigan.gov/msp/services/safetytips/what-to-expect-during-a-traffic-stop) | What to expect during a traffic stop, and the Traffic Laws FAQ | Official pages |
+
+None of these offers a live API for statute text. The Legislature's LITWebServices API only covers bills, legislators and meetings, so the app bundles the text and it's refreshed with a script instead of fetched at run time. That keeps answers fast, private and working offline.
+
+To refresh the text, run this on a Mac from the repository folder, then rebuild:
+
+```
+python3 Tools/update_laws.py
+```
+
+It downloads the sources in `Tools/law_sources.json` (a few large XML files, one request per second as the Legislature asks, so it takes a minute or two) and rewrites `SAL/LawLibrary.json`. Check the diff before shipping: it shows exactly which statute text changed. To cover another section, add it to `Tools/law_sources.json` with a few plain-language keywords people would use when asking about it.
+
 ## What happens after Get Started
 
 1. On the first request, iOS presents its real **Allow Once / Allow While Using App / Don't Allow** location dialog. iOS controls the exact button wording and presentation. The app controls the reason text through the Info key above.
@@ -100,6 +121,7 @@ The OS does not repeat its permission dialog after a decision. On later requests
 - Laws At A Glance: each topic switches to Chat and asks its question.
 - History: conversations appear, open, swipe to delete, and Clear All works.
 - Siri: "Ask SAL" answers and the conversation appears in History.
+- Grounding: ask about phones while driving, breath test refusals, car searches, and carrying a pistol. Each answer should name a real section, and the "Official sources" links under it should open the official text. An off-topic question should get no source links.
 - For a fresh permission prompt during development, reset Location & Privacy in the device's Settings. Deleting an app alone should not be relied on to reset every permission in every testing setup.
 
 For TestFlight you still need your Apple Developer team, registered bundle identifier, App Store Connect app record and signing. Archive a Release build for an iOS device, validate and upload it from Xcode, then install and test that build through TestFlight. This package has not been signed, archived, uploaded, or approved for distribution.

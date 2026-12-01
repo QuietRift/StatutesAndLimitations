@@ -4,11 +4,12 @@ import FoundationModels
 /// Streams replies from a local, on-device language model.
 protocol ChatResponder {
     /// Yields the full response text so far each time new tokens arrive.
-    func streamReply(to prompt: String) -> AsyncThrowingStream<String, Error>
+    /// `grounding` is the official law text the answer should be based on (see `LawLibrary`).
+    func streamReply(to prompt: String, grounding: [LawExcerpt]) -> AsyncThrowingStream<String, Error>
 
     /// Returns the complete reply at once. Preferred when running in the background (like Siri),
     /// where streaming is more likely to be rate-limited.
-    func reply(to prompt: String) async throws -> String
+    func reply(to prompt: String, grounding: [LawExcerpt]) async throws -> String
 }
 
 enum LocalAssistant {
@@ -46,30 +47,79 @@ enum LocalAssistant {
 
 @available(iOS 26.0, *)
 private final class FoundationModelResponder: ChatResponder {
-    private let session: LanguageModelSession
+    private let instructions: String
+    /// Earlier questions and answers in this conversation, oldest first.
+    private var turns: [(question: String, answer: String)] = []
+    /// A session that's already loaded, ready for the next question.
+    private var preparedSession: LanguageModelSession?
 
     init(state: USState) {
-        session = LanguageModelSession(instructions: """
+        let officialSite = state == .michigan ? "legislature.mi.gov" : "the \(state.name) Legislature’s website"
+        instructions = """
             You are SAL (Statute & Limitations), a calm, friendly assistant that explains \
             traffic laws, traffic stops, and drivers’ rights in \(state.name). \
             Your replies are read aloud, so keep them short and conversational: \
             two to four sentences, plain language, no markdown, lists, or headings. \
+            Each question comes with excerpts of official law: statutes and the state constitution \
+            from the \(state.name) Legislature, the U.S. Constitution, and state police guidance. \
+            Base your answer on those excerpts and name the one you relied on in plain words, \
+            for example “under MCL 257.602b” or “the Fourth Amendment”. \
+            Never mention a section number, fine, jail term, or point value that isn’t in the excerpts. \
+            If the excerpts don’t answer the question, say you can’t confirm the exact law \
+            and suggest checking \(officialSite) or asking a licensed \(state.name) attorney. \
             Give general legal information, not legal advice, and suggest contacting a \
             licensed \(state.name) attorney for a specific situation. \
-            If you’re unsure of a specific statute or penalty, say so instead of guessing. \
             For emergencies, tell the person to call 911. \
             Always reply in the same language the person uses, and switch languages whenever they do.
-            """)
-        session.prewarm()
+            """
+        prepareNextSession()
     }
 
-    func streamReply(to prompt: String) -> AsyncThrowingStream<String, Error> {
-        AsyncThrowingStream { continuation in
+    /// Each question gets a fresh session holding only the recent conversation and this
+    /// question's excerpts. Statute text is long, and carrying every earlier excerpt along
+    /// would overflow the on-device model's small context window after a few questions.
+    private func makeSession() -> LanguageModelSession {
+        let session = preparedSession ?? LanguageModelSession(instructions: instructions)
+        preparedSession = nil
+        return session
+    }
+
+    /// Loads the model ahead of the next question so SAL starts answering quickly.
+    private func prepareNextSession() {
+        let session = LanguageModelSession(instructions: instructions)
+        session.prewarm()
+        preparedSession = session
+    }
+
+    private func prompt(for question: String, grounding: [LawExcerpt]) -> String {
+        var parts = [LawLibrary.promptContext(for: grounding)]
+        let recent = turns.suffix(2)
+        if !recent.isEmpty {
+            let history = recent.map { "Person: \($0.question.prefix(300))\nSAL: \($0.answer.prefix(500))" }
+            parts.append("Earlier in this conversation:\n" + history.joined(separator: "\n"))
+        }
+        parts.append("Question: \(question)")
+        return parts.joined(separator: "\n\n")
+    }
+
+    private func remember(_ question: String, _ answer: String) {
+        turns.append((question, answer))
+        if turns.count > 2 { turns.removeFirst(turns.count - 2) }
+        prepareNextSession()
+    }
+
+    func streamReply(to prompt: String, grounding: [LawExcerpt]) -> AsyncThrowingStream<String, Error> {
+        let session = makeSession()
+        let fullPrompt = self.prompt(for: prompt, grounding: grounding)
+        return AsyncThrowingStream { continuation in
             let task = Task {
                 do {
-                    for try await snapshot in session.streamResponse(to: prompt) {
-                        continuation.yield(snapshot.content)
+                    var latest = ""
+                    for try await snapshot in session.streamResponse(to: fullPrompt) {
+                        latest = snapshot.content
+                        continuation.yield(latest)
                     }
+                    self.remember(prompt, latest)
                     continuation.finish()
                 } catch {
                     continuation.finish(throwing: error)
@@ -79,7 +129,9 @@ private final class FoundationModelResponder: ChatResponder {
         }
     }
 
-    func reply(to prompt: String) async throws -> String {
-        try await session.respond(to: prompt).content
+    func reply(to prompt: String, grounding: [LawExcerpt]) async throws -> String {
+        let answer = try await makeSession().respond(to: self.prompt(for: prompt, grounding: grounding)).content
+        remember(prompt, answer)
+        return answer
     }
 }
