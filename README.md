@@ -24,10 +24,14 @@ There are no third-party packages and no network AI services.
 ## Run it
 
 1. Open the project, choose an iPhone simulator or connected iPhone, and select your signing team under **Signing & Capabilities**.
-2. Change `com.example.sal.welcome` to your team's unique bundle identifier.
+2. The bundle identifier is `com.quietrift.sal`. Change it if you sign with a different team.
 3. Run. The welcome screen follows the device's light/dark appearance. The Light, Dark and Large text previews are in `WelcomeView.swift`.
 
 After a state is confirmed, `SALApp.swift` opens `MainTabView` (Chat, Laws At A Glance, History). The welcome screen is not shown again.
+
+## Privacy
+
+See [PRIVACY.md](PRIVACY.md). This is the privacy policy URL to give App Store Connect.
 
 ## Add the onboarding to an existing app instead
 
