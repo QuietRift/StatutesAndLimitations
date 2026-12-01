@@ -23,6 +23,9 @@ struct WelcomeView: View {
     private var secondary: Color {
         isDark ? Color(red: 0.86, green: 0.91, blue: 1) : Color(red: 0.20, green: 0.30, blue: 0.47)
     }
+    private var base: Color {
+        isDark ? Color(red: 0, green: 0.055, blue: 0.13) : Color(red: 0.94, green: 0.97, blue: 1)
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -35,18 +38,21 @@ struct WelcomeView: View {
                         brand
                             .padding(.top, geometry.size.height < 650 ? 18 : 38)
 
-                        Text("Know Your Rights\non the Road")
+                        // No forced line breaks: lets text wrap naturally at every size.
+                        Text("Know Your Rights on the Road")
                             .font(.system(size: headlineSize, weight: .bold))
                             .tracking(-0.6)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: 360)
                             .foregroundStyle(foreground)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityAddTraits(.isHeader)
                             .padding(.top, 28)
 
-                        Text("A simple guide to traffic stops,\ntraffic laws, and your legal rights.")
+                        Text("A simple guide to traffic stops, traffic laws, and your legal rights.")
                             .font(.title3)
                             .multilineTextAlignment(.center)
+                            .frame(maxWidth: 360)
                             .foregroundStyle(secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 16)
@@ -96,13 +102,23 @@ struct WelcomeView: View {
                     }
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(foreground)
-                    .frame(minHeight: 32)
+                    .frame(minHeight: 44) // Apple's minimum tap target
                 }
                 .padding(.horizontal, 28)
                 .padding(.top, 8)
                 .padding(.bottom, 12)
                 .frame(maxWidth: 540)
                 .frame(maxWidth: .infinity)
+                // Frosted bar so scrolled text passes behind the buttons instead of colliding with them.
+                .background {
+                    LinearGradient(stops: [
+                        .init(color: base.opacity(0), location: 0),
+                        .init(color: base.opacity(0.85), location: 0.35),
+                        .init(color: base, location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                    .padding(.top, -48) // start the fade above the bar so there's no hard edge
+                    .ignoresSafeArea(edges: .bottom)
+                }
                 // The buttons grow with Dynamic Type, so measure them instead of assuming a height.
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomBarHeight = $0 }
             }
@@ -152,6 +168,7 @@ struct WelcomeView: View {
                 .foregroundStyle(foreground)
             Text("Statute & Limitations")
                 .font(.system(.title3, weight: .semibold))
+                .multilineTextAlignment(.center)
                 .foregroundStyle(foreground)
         }
         .accessibilityElement(children: .combine)
@@ -173,7 +190,8 @@ private struct WelcomeBackground: View {
                     .scaledToFill()
                     .frame(width: geometry.size.width, height: geometry.size.height * 0.48)
                     .clipped()
-                    .overlay(isDark ? Color(red: 0, green: 0.035, blue: 0.10).opacity(0.40) : Color.white.opacity(0.10))
+                    // Stronger wash so text over the photo meets contrast guidelines.
+                    .overlay(isDark ? Color(red: 0, green: 0.035, blue: 0.10).opacity(0.60) : base.opacity(0.60))
                     .mask {
                         LinearGradient(stops: [
                             .init(color: .clear, location: 0),
