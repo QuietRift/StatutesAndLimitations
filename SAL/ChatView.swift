@@ -7,6 +7,8 @@ struct ChatView: View {
 
     @State private var model: ChatModel
     @State private var showsStatePicker = false
+    /// Remembers whether “Hey SAL” hands-free listening was on, so it starts again when the app opens.
+    @AppStorage("sal.handsFreeEnabled") private var handsFreeEnabled = false
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isComposerFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var orbSize = 170.0
@@ -101,11 +103,14 @@ struct ChatView: View {
             }
         }
         .onAppear {
+            if handsFreeEnabled { model.restoreHandsFree() }
             model.greetIfNeeded()
             sendPendingQuestion()
             model.resumeAudio()
         }
         .onChange(of: pendingQuestion) { sendPendingQuestion() }
+        // Also catches hands-free turning itself off, for example when mic access is denied.
+        .onChange(of: model.handsFree) { handsFreeEnabled = model.handsFree }
         // Release the mic when the app leaves the screen (for example when CarPlay takes over).
         .onChange(of: scenePhase) {
             if scenePhase == .active { model.resumeAudio() } else { model.pauseAudio() }
