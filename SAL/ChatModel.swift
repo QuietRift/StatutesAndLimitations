@@ -104,6 +104,8 @@ final class ChatModel {
             self.responder = responder
         }
         greetIfNeeded()
+        // When the greeting is spoken, listening resumes after it; when muted, resume now.
+        resumeHandsFreeIfNeeded()
     }
 
     func sendDraft() {
@@ -221,6 +223,15 @@ final class ChatModel {
                 handsFree = false
             }
         }
+    }
+
+    /// Turns hands-free back on without starting the mic yet, so the greeting can play first.
+    /// Listening starts from `resumeAudio()` or when SAL finishes speaking.
+    func restoreHandsFree() {
+        guard !handsFree, unavailableMessage == nil else { return }
+        isEnablingHandsFree = true
+        handsFree = true
+        isEnablingHandsFree = false
     }
 
     private func stopHandsFree() {
