@@ -1,19 +1,37 @@
-# SAL welcome screen — SwiftUI / iOS 17+
+# SAL (Statute & Limitations) — SwiftUI / iOS
+
+SAL is an iPhone app that explains traffic stops, traffic laws, and drivers' rights for the state you choose. Answers come from Apple's on-device language model, so questions and replies never leave the phone. Michigan is the only state enabled so far.
 
 Open **SALWelcome.xcodeproj** in full Xcode. The shared scheme is **SAL**.
-There are no third-party packages or runtime AI dependencies.
+There are no third-party packages and no network AI services.
 
-## Run the starter
+## What's in the app
+
+- **Welcome and state selection** (`WelcomeView`, `StateLocationManager`, `StateSelectionView`, `USState`): finds your state from one approximate location, or lets you pick it yourself.
+- **Chat** (`ChatView`, `ChatModel`, `LocalAssistant`): ask SAL by typing or by voice. Replies stream in and are read aloud. Turn on the ear button for hands-free "Hey SAL".
+- **Laws At A Glance** (`LawsAtAGlanceView`): quick topics that send a ready-made question to Chat.
+- **History** (`HistoryView`, `ChatHistoryStore`): past conversations, saved as JSON on this device only.
+- **Voice** (`SpeechServices`, `SpeechLanguage`): on-device speech recognition (`SpeechAnalyzer`) and speech output (`AVSpeechSynthesizer`) in a dozen languages.
+- **Siri** (`AskSALIntent`): "Hey Siri, ask SAL" answers through Siri and saves to History.
+- **CarPlay** (`CarPlaySceneDelegate`): a voice-first CarPlay screen with quick questions.
+
+## Requirements
+
+- The project's deployment target is iOS 17, so onboarding runs there.
+- Chat, voice input, Siri and CarPlay answers need **iOS 26** and an Apple Intelligence-capable device with Apple Intelligence turned on. On anything else, Chat shows why it is unavailable instead of answering.
+- CarPlay needs a CarPlay entitlement from Apple added to the target. The project does not include an entitlements file yet, so the CarPlay screen will not appear until one is added.
+
+## Run it
 
 1. Open the project, choose an iPhone simulator or connected iPhone, and select your signing team under **Signing & Capabilities**.
 2. Change `com.example.sal.welcome` to your team's unique bundle identifier.
 3. Run. The welcome screen follows the device's light/dark appearance. The Light, Dark and Large text previews are in `WelcomeView.swift`.
 
-Only the welcome screen and location/state selection are implemented. `SALApp.swift` contains a small completion handoff screen, not your future home page. Replace that handoff with your real next page when it is ready.
+After a state is confirmed, `SALApp.swift` opens `MainTabView` (Chat, Laws At A Glance, History). The welcome screen is not shown again.
 
-## Add it to your existing app instead
+## Add the onboarding to an existing app instead
 
-Copy these files into your app target:
+This section covers only the welcome and state-selection flow. Copy these files into your app target:
 
 - `WelcomeView.swift`
 - `StateLocationManager.swift`
@@ -45,6 +63,14 @@ Add the following keys to your target's Info settings (the included project alre
 | NSLocationWhenInUseUsageDescription | String | SAL uses your approximate location to identify your state so you can choose the traffic-law information you want to view. You can also choose a state manually. |
 | NSLocationDefaultAccuracyReduced | Boolean | YES |
 
+The full app also uses these keys, which are already in `SAL/Info.plist`:
+
+| Key | Purpose |
+|---|---|
+| NSMicrophoneUsageDescription | Asking SAL questions out loud |
+| NSSpeechRecognitionUsageDescription | Turning spoken questions into text on the device |
+| UIApplicationSceneManifest (CarPlay scene) | Connects `CarPlaySceneDelegate` |
+
 Merge the included `PrivacyInfo.xcprivacy` UserDefaults declaration into your existing privacy manifest if you already have one. Its `CA92.1` reason covers settings readable only by this app. Reassess the full app's privacy details when adding features or SDKs.
 
 ## What happens after Get Started
@@ -54,7 +80,7 @@ Merge the included `PrivacyInfo.xcprivacy` UserDefaults declaration into your ex
 3. A sheet lets the user confirm or change the state. Approximate location can be ambiguous near state borders, so confirmation is intentional.
 4. Denied/restricted permissions, unavailable location, a failed geocode, offline use or a 20-second lookup timeout lead to manual state selection. Manual selection is also available directly on the welcome screen.
 5. Michigan is the only enabled content region. If another state is detected, the app explicitly says it is unsupported and lets the user deliberately choose Michigan instead. It never silently claims Michigan laws apply elsewhere.
-6. Only the confirmed state code and onboarding-completed flag are persisted in UserDefaults. The app does not retain coordinates, continuously track the user, request background location, or send coordinates to a developer-owned server. Apple's geocoding service processes the location lookup.
+6. Only the confirmed state code, the onboarding-completed flag and the listening language are persisted in UserDefaults. Chat history is a JSON file in Application Support with complete file protection. The app does not retain coordinates, continuously track the user, request background location, or send coordinates to a developer-owned server. Apple's geocoding service processes the location lookup.
 
 The OS does not repeat its permission dialog after a decision. On later requests the app uses the existing permission or provides the manual route. The welcome screen itself is shown only until a state is confirmed.
 
@@ -68,15 +94,21 @@ The OS does not repeat its permission dialog after a decision. On later requests
 - Outside Michigan or outside the U.S.: verify the support message and deliberate Michigan selection.
 - Cancel the state sheet, retry, or choose manually while a lookup is pending: stale results must not change the selected state.
 - Small iPhone, large Dynamic Type, VoiceOver, light and dark mode: all text must remain reachable and buttons operable.
+- Chat on an Apple Intelligence device: typed and spoken questions answer, replies are read aloud, mute works, and tapping the orb stops speech.
+- Chat on an older device or with Apple Intelligence off: the unavailable message shows and nothing crashes.
+- Hands-free: "Hey SAL" followed by a question sends after a short pause, and listening resumes after the answer.
+- Laws At A Glance: each topic switches to Chat and asks its question.
+- History: conversations appear, open, swipe to delete, and Clear All works.
+- Siri: "Ask SAL" answers and the conversation appears in History.
 - For a fresh permission prompt during development, reset Location & Privacy in the device's Settings. Deleting an app alone should not be relied on to reset every permission in every testing setup.
 
 For TestFlight you still need your Apple Developer team, registered bundle identifier, App Store Connect app record and signing. Archive a Release build for an iOS device, validate and upload it from Xcode, then install and test that build through TestFlight. This package has not been signed, archived, uploaded, or approved for distribution.
 
 ## Compatibility and verification
 
-The source targets iOS 17+ using Swift 5 language mode. This environment has only macOS command-line developer tools; it has **not** built the iOS target or run the native screen. Source parsing, state-code/name checks, project/plist structure and asset configuration were checked here. Full Xcode compilation and real-device permission testing remain necessary.
+The source uses Swift 5 language mode. Features that need iOS 26 (`FoundationModels`, `SpeechAnalyzer`, `MKReverseGeocodingRequest`) are guarded with `#available` checks. The project has no automated tests yet, and this README has not been checked against a fresh Xcode build.
 
-`CLGeocoder` is used to obtain the structured `administrativeArea` value on iOS 17+. Apple marks this API deprecated in iOS 26 but it remains available. If you change to an iOS-26-only deployment target, plan a MapKit geocoding migration that preserves structured state identification; do not mistake a country-level `region` field for a U.S. state or infer a state from arbitrary street text.
+To find the state, the app uses MapKit's `MKReverseGeocodingRequest` on iOS 26 and later, and `CLGeocoder` (structured `administrativeArea`) on earlier versions, where it is not deprecated. MapKit has no structured state field, so on iOS 26 the state is read from the "City, ST" context. A country-level `region` is never treated as a U.S. state.
 
 ## Artwork
 
