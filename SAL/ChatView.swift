@@ -237,7 +237,7 @@ struct MessageBubble: View {
                 if !isUser { Spacer(minLength: 40) }
             }
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(isUser ? "You: \(message.text)" : "SAL: \(message.text)")
+            .accessibilityLabel(isUser ? "You: \(message.text)" : "Sal: \(message.text)")
 
             if let sources = message.sources, !sources.isEmpty, !message.text.isEmpty {
                 SourceList(sources: sources)
@@ -248,7 +248,7 @@ struct MessageBubble: View {
     }
 }
 
-/// Links to the official text SAL was given, so people can read the law for themselves.
+/// Links to the official text Sal was given, so people can read the law for themselves.
 private struct SourceList: View {
     let sources: [LawCitation]
 

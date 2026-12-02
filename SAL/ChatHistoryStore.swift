@@ -6,7 +6,7 @@ struct ChatMessage: Identifiable, Codable, Hashable {
     var id = UUID()
     let role: Role
     var text: String
-    /// Official sources SAL was given for this answer. Nil for older saved messages.
+    /// Official sources Sal was given for this answer. Nil for older saved messages.
     var sources: [LawCitation]? = nil
 }
 
