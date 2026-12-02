@@ -17,7 +17,7 @@ struct MainTabView: View {
             ChatView(state: state, history: history, pendingQuestion: $pendingQuestion) { newState in
                 stateCode = newState.rawValue
             }
-            // Rebuild the chat when the state changes so SAL's instructions match it.
+            // Rebuild the chat when the state changes so Sal's instructions match it.
             .id(state)
             .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right.fill") }
             .tag(AppTab.chat)

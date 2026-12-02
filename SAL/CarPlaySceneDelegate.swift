@@ -2,8 +2,8 @@ import CarPlay
 import Observation
 import UIKit
 
-/// SAL on the car's screen. Designed to be voice-first: a short list to start a conversation,
-/// then CarPlay's voice screen while SAL listens, thinks, and speaks. Hands-free “Hey SAL”
+/// Sal on the car's screen. Designed to be voice-first: a short list to start a conversation,
+/// then CarPlay's voice screen while Sal listens, thinks, and speaks. Hands-free “Hey Sal”
 /// stays on while the voice screen is showing.
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
@@ -35,7 +35,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
     // MARK: - Templates
 
     private func makeRootTemplate(for state: USState) -> CPListTemplate {
-        let talk = CPListItem(text: "Talk to SAL", detailText: "Or say “Hey SAL” once it’s open", image: UIImage(systemName: "mic.fill"))
+        let talk = CPListItem(text: "Talk to Sal", detailText: "Or say “Hey Sal” once it’s open", image: UIImage(systemName: "mic.fill"))
         talk.handler = { [weak self] _, completion in
             self?.presentVoiceScreen(question: nil)
             completion()
@@ -56,7 +56,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             return item
         }
 
-        return CPListTemplate(title: "SAL · \(state.rawValue)", sections: [
+        return CPListTemplate(title: "Sal · \(state.rawValue)", sections: [
             CPListSection(items: [talk]),
             CPListSection(items: topicItems, header: "Quick questions", sectionIndexTitle: nil)
         ])
@@ -77,10 +77,10 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func titles(for state: VoiceState) -> [String] {
         switch state {
-        case .ready: ["Say “Hey SAL” and ask", "Say “Hey SAL”"]
+        case .ready: ["Say “Hey Sal” and ask", "Say “Hey Sal”"]
         case .listening: ["Listening…"]
         case .thinking: ["Thinking…"]
-        case .speaking: ["SAL is speaking"]
+        case .speaking: ["Sal is speaking"]
         }
     }
 
@@ -107,7 +107,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             model.handsFree = true
             model.send(question)
         } else {
-            // Tapping “Talk to SAL” is already the cue, so skip the wake word this time.
+            // Tapping “Talk to Sal” is already the cue, so skip the wake word this time.
             model.listenHandsFree(skipWakeWord: true)
         }
     }
@@ -132,7 +132,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         interfaceController?.dismissTemplate(animated: true, completion: nil)
     }
 
-    /// Mirrors SAL's state onto the voice screen whenever it changes.
+    /// Mirrors Sal's state onto the voice screen whenever it changes.
     private func observeModel() {
         guard let model, voiceTemplate != nil else { return }
         let state: VoiceState = switch model.orbMode {

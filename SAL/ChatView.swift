@@ -7,7 +7,7 @@ struct ChatView: View {
 
     @State private var model: ChatModel
     @State private var showsStatePicker = false
-    /// Remembers whether “Hey SAL” hands-free listening was on, so it starts again when the app opens.
+    /// Remembers whether “Hey Sal” hands-free listening was on, so it starts again when the app opens.
     @AppStorage("sal.handsFreeEnabled") private var handsFreeEnabled = false
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isComposerFocused: Bool
@@ -27,7 +27,7 @@ struct ChatView: View {
                         .frame(width: orbSize, height: orbSize)
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(model.speech.isSpeaking ? "Stops SAL from speaking." : "")
+                .accessibilityHint(model.speech.isSpeaking ? "Stops Sal from speaking." : "")
                 .padding(.top, 8)
 
                 Text(statusText)
@@ -40,7 +40,7 @@ struct ChatView: View {
                 messageList
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { composer }
-            .navigationTitle("SAL")
+            .navigationTitle("Sal")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -56,7 +56,7 @@ struct ChatView: View {
                     } label: {
                         Image(systemName: model.speaksReplies ? "speaker.wave.2.fill" : "speaker.slash.fill")
                     }
-                    .accessibilityLabel(model.speaksReplies ? "Mute SAL’s voice" : "Unmute SAL’s voice")
+                    .accessibilityLabel(model.speaksReplies ? "Mute Sal’s voice" : "Unmute Sal’s voice")
 
                     Button {
                         model.handsFree.toggle()
@@ -64,9 +64,9 @@ struct ChatView: View {
                         Image(systemName: model.handsFree ? "ear.fill" : "ear")
                     }
                     .disabled(model.unavailableMessage != nil)
-                    .accessibilityLabel("Hey SAL hands-free")
+                    .accessibilityLabel("Hey Sal hands-free")
                     .accessibilityValue(model.handsFree ? "On" : "Off")
-                    .accessibilityHint("When on, say “Hey SAL” followed by your question.")
+                    .accessibilityHint("When on, say “Hey Sal” followed by your question.")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -79,13 +79,13 @@ struct ChatView: View {
                         }
                     }
                     .accessibilityLabel("State: \(model.state.name)")
-                    .accessibilityHint("Changes which state’s laws SAL covers.")
+                    .accessibilityHint("Changes which state’s laws Sal covers.")
                 }
             }
             .sheet(isPresented: $showsStatePicker) {
                 StateSelectionView(
                     suggestedState: model.state,
-                    message: "Choose which state’s laws you want SAL to cover."
+                    message: "Choose which state’s laws you want Sal to cover."
                 ) { state in
                     showsStatePicker = false
                     guard state != model.state else { return }
@@ -127,9 +127,12 @@ struct ChatView: View {
     private var statusText: String {
         switch model.orbMode {
         case .speaking: "Speaking…"
-        case .listening: model.mic.transcript.isEmpty ? "Listening…" : model.mic.transcript
+        case .listening:
+            if !model.mic.transcript.isEmpty { model.mic.transcript }
+            else if model.isListeningForFollowUp { "Anything else? I’m listening…" }
+            else { "Listening…" }
         case .thinking: "Thinking…"
-        case .idle: model.isWaitingForWakeWord ? "Say “Hey SAL” and ask your question" : "Tap the mic to talk, or type below"
+        case .idle: model.isWaitingForWakeWord ? "Say “Hey Sal” and ask your question" : "Tap the mic to talk, or type below"
         }
     }
 
@@ -167,7 +170,7 @@ struct ChatView: View {
             }
             .buttonStyle(.plain)
             .disabled(model.isThinking || model.unavailableMessage != nil)
-            .accessibilityLabel(isTakingQuestion ? "Stop listening and send" : "Talk to SAL")
+            .accessibilityLabel(isTakingQuestion ? "Stop listening and send" : "Talk to Sal")
 
             Menu {
                 Picker("Listening language", selection: $model.language) {

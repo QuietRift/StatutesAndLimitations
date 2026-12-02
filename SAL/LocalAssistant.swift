@@ -35,9 +35,9 @@ enum LocalAssistant {
 
         var message: String {
             switch self {
-            case .osTooOld: "SAL’s assistant needs iOS 26 or later."
-            case .deviceNotEligible: "This device doesn’t support the on-device model SAL uses."
-            case .appleIntelligenceDisabled: "Turn on Apple Intelligence in Settings to talk with SAL."
+            case .osTooOld: "Sal’s assistant needs iOS 26 or later."
+            case .deviceNotEligible: "This device doesn’t support the on-device model Sal uses."
+            case .appleIntelligenceDisabled: "Turn on Apple Intelligence in Settings to talk with Sal."
             case .modelNotReady: "The on-device model is still downloading. Try again shortly."
             case .unknown: "The on-device model isn’t available right now."
             }

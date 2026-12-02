@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Quick topics for the selected state. Each one hands a question to SAL in the Chat tab.
+/// Quick topics for the selected state. Each one hands a question to Sal in the Chat tab.
 struct LawsAtAGlanceView: View {
     let state: USState
     let onAsk: (String) -> Void
@@ -91,7 +91,7 @@ struct LawsAtAGlanceView: View {
                             }
                             .padding(.vertical, 4)
                         }
-                        .accessibilityHint("Asks SAL about this topic in Chat.")
+                        .accessibilityHint("Asks Sal about this topic in Chat.")
                     }
                 } header: {
                     Text("\(state.name) topics")
