@@ -1,0 +1,101 @@
+{
+  "about": "The official sources SAL grounds its answers in. Edit this list, then run Tools/update_laws.py to rebuild SAL/LawLibrary.json.",
+  "mcl": [
+    { "section": "Article I § 11", "file": "Chapter 1.xml", "act": "Michigan Constitution of 1963", "keywords": ["search", "seizure", "warrant", "probable cause", "consent", "car search", "phone search", "electronic data", "registro", "orden judicial"] },
+    { "section": "Article I § 17", "file": "Chapter 1.xml", "act": "Michigan Constitution of 1963", "keywords": ["remain silent", "silent", "self-incrimination", "answer questions", "have to answer", "talk to police", "due process", "guardar silencio", "derecho a callar"] },
+    { "section": "Article I § 20", "file": "Chapter 1.xml", "act": "Michigan Constitution of 1963", "keywords": ["lawyer", "attorney", "counsel", "rights of accused", "trial", "abogado"] },
+
+    { "section": "257.223", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["registration", "documents", "carry", "show", "pulled over", "traffic stop", "electronic registration", "registro del vehículo"] },
+    { "section": "257.225", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["license plate", "plate", "tab", "obstructed plate", "placa"] },
+    { "section": "257.311", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["driver's license", "license", "show license", "carry license", "pulled over", "traffic stop", "documents", "licencia"] },
+    { "section": "257.328", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["insurance", "proof of insurance", "certificate of insurance", "electronic insurance", "phone", "show", "pulled over", "traffic stop", "documents", "no insurance", "seguro"] },
+    { "section": "257.602", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["obey officer", "officer order", "police direction", "comply", "orders", "get out of the car", "step out"] },
+    { "section": "257.602a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["flee", "fleeing", "eluding", "pull over", "not stopping", "run from police", "failure to stop", "huir"] },
+    { "section": "257.602b", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["phone", "cell phone", "texting", "text", "handheld", "hands-free", "mobile electronic device", "distracted", "teléfono", "celular", "mensajes"] },
+    { "section": "257.617", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident", "crash", "hit and run", "leave the scene", "injury", "death", "accidente", "choque"] },
+    { "section": "257.617a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident", "crash", "injury", "leave the scene", "hit and run", "accidente", "choque"] },
+    { "section": "257.618", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident", "crash", "damage", "fender bender", "leave the scene", "accidente", "choque"] },
+    { "section": "257.619", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident", "crash", "exchange information", "duties after accident", "render aid", "accidente", "choque"] },
+    { "section": "257.620", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident", "parked car", "unattended vehicle", "hit a parked car", "note", "accidente"] },
+    { "section": "257.622", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["accident report", "crash report", "report to police", "accidente"] },
+    { "section": "257.624a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["open container", "alcohol", "beer", "liquor", "trunk", "drinking", "alcohol abierto"] },
+    { "section": "257.625", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["owi", "dui", "dwi", "drunk", "drunk driving", "intoxicated", "impaired", "alcohol", "bac", ".08", "0.08", "drugs", "marijuana", "high", "borracho", "ebrio", "manejar bebido"] },
+    { "section": "257.625a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["breathalyzer", "breath test", "pbt", "preliminary breath test", "refuse", "refusal", "roadside test", "arrest", "owi", "dui", "prueba de aliento"] },
+    { "section": "257.625c", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["implied consent", "chemical test", "blood test", "breath test", "consent", "owi", "dui"] },
+    { "section": "257.625d", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["refuse", "refusal", "chemical test", "blood test", "breath test", "court order", "owi", "dui", "negarse"] },
+    { "section": "257.625g", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["refuse", "refusal", "chemical test", "license", "temporary license", "paper permit", "owi", "dui"] },
+    { "section": "257.626", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["reckless driving", "reckless", "misdemeanor"] },
+    { "section": "257.626b", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["careless driving", "careless", "negligent"] },
+    { "section": "257.627", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["speed", "speeding", "speed limit", "mph", "work zone", "construction zone", "school zone", "freeway", "velocidad"] },
+    { "section": "257.632", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["police speeding", "emergency vehicle speed", "exempt"] },
+    { "section": "257.648", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["turn signal", "signal", "blinker", "lane change", "direccional"] },
+    { "section": "257.653", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["emergency vehicle", "ambulance", "siren", "pull over", "yield", "fire truck"] },
+    { "section": "257.653a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["move over", "move over law", "stopped police car", "emergency lights", "flashing lights", "shoulder"] },
+    { "section": "257.683", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["equipment", "unsafe vehicle", "broken light", "taillight", "headlight", "defective equipment", "fix-it ticket"] },
+    { "section": "257.709", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["tint", "window tint", "tinted windows", "windshield", "crack", "air freshener", "obstructed view", "rearview mirror", "polarizado"] },
+    { "section": "257.710d", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["car seat", "child seat", "booster seat", "child restraint", "kids", "silla de bebé"] },
+    { "section": "257.710e", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["seat belt", "seatbelt", "buckle", "belt", "passenger", "cinturón"] },
+    { "section": "257.727", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["arrest", "taken to jail", "magistrate", "arraignment", "arresto"] },
+    { "section": "257.728", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["ticket", "citation", "sign ticket", "court date", "misdemeanor citation", "multa"] },
+    { "section": "257.742", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["stop", "pulled over", "traffic stop", "detain", "how long", "civil infraction", "ticket", "identify", "name", "show id", "why was i stopped", "detener", "parada de tráfico"] },
+    { "section": "257.901", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["penalty", "misdemeanor", "civil infraction", "fine"] },
+    { "section": "257.904", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["suspended license", "revoked license", "driving while suspended", "dwls", "no license", "licencia suspendida"] },
+    { "section": "257.907", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["fine", "ticket cost", "civil infraction", "pay ticket", "fix-it ticket", "multa"] },
+    { "section": "257.320a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["points", "driving record", "point system", "how many points", "puntos"] },
+
+    { "section": "750.479", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["resisting", "obstructing", "resist arrest", "obstruct", "refuse to identify", "lie to police"] },
+    { "section": "750.81d", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["resisting", "obstructing", "assault officer", "resist arrest", "felony"] },
+    { "section": "750.479a", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["flee", "fleeing", "eluding", "failure to stop", "run from police"] },
+    { "section": "750.227", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["gun", "pistol", "firearm", "concealed weapon", "ccw", "knife", "weapon in car", "arma", "pistola"] },
+
+    { "section": "764.15", "file": "Chapter 760.xml", "act": "Code of Criminal Procedure", "keywords": ["arrest", "arrest without warrant", "probable cause", "warrant", "arresto"] },
+    { "section": "780.651", "file": "Chapter 780.xml", "act": "Search warrants (1966 PA 189)", "keywords": ["search warrant", "warrant", "probable cause", "affidavit", "electronic warrant", "orden de registro"] },
+    { "section": "28.425f", "file": "Chapter 28.xml", "act": "Firearms act (1927 PA 372)", "keywords": ["cpl", "concealed pistol license", "gun", "pistol", "firearm", "carry", "disclose", "tell officer", "weapon", "arma", "pistola"] },
+    { "section": "333.27954", "file": "Chapter 333.xml", "act": "Michigan Regulation and Taxation of Marihuana Act", "keywords": ["marijuana", "marihuana", "weed", "cannabis", "smoke", "high", "thc", "edibles", "marihuana en el carro"] },
+    { "section": "500.3101", "file": "Chapter 500.xml", "act": "Insurance Code of 1956", "keywords": ["insurance", "no-fault", "no fault", "required insurance", "uninsured", "seguro"] },
+    { "section": "500.3102", "file": "Chapter 500.xml", "act": "Insurance Code of 1956", "keywords": ["no insurance", "uninsured", "driving without insurance", "penalty", "seguro"] }
+  ],
+  "pages": [
+    {
+      "id": "us-const-amend-4", "jurisdiction": "US", "kind": "constitution",
+      "citation": "U.S. Const. amend. IV", "title": "Searches and seizures",
+      "source": "National Archives", "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+      "start": "The right of the people to be secure", "end": "Article the seventh",
+      "keywords": ["search", "seizure", "warrant", "probable cause", "consent", "car search", "search my car", "refuse search", "fourth amendment", "4th amendment", "cuarta enmienda", "registro"]
+    },
+    {
+      "id": "us-const-amend-5", "jurisdiction": "US", "kind": "constitution",
+      "citation": "U.S. Const. amend. V", "title": "Self-incrimination and due process",
+      "source": "National Archives", "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+      "start": "No person shall be held to answer", "end": "Article the eighth",
+      "keywords": ["remain silent", "silent", "self-incrimination", "answer questions", "have to answer", "talk to police", "where i'm going", "where i am going", "where i was going", "plead the fifth", "fifth amendment", "5th amendment", "where are you going", "guardar silencio", "quinta enmienda"]
+    },
+    {
+      "id": "us-const-amend-6", "jurisdiction": "US", "kind": "constitution",
+      "citation": "U.S. Const. amend. VI", "title": "Rights of the accused",
+      "source": "National Archives", "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+      "start": "In all criminal prosecutions", "end": "Article the ninth",
+      "keywords": ["lawyer", "attorney", "counsel", "sixth amendment", "6th amendment", "trial", "abogado"]
+    },
+    {
+      "id": "us-const-amend-14-1", "jurisdiction": "US", "kind": "constitution",
+      "citation": "U.S. Const. amend. XIV, § 1", "title": "Due process and equal protection",
+      "source": "National Archives", "url": "https://www.archives.gov/founding-docs/amendments-11-27",
+      "start": "All persons born or naturalized", "end": "Section 2.",
+      "keywords": ["due process", "equal protection", "discrimination", "racial profiling", "fourteenth amendment", "14th amendment"]
+    },
+    {
+      "id": "msp-traffic-stop", "jurisdiction": "MI", "kind": "guidance",
+      "citation": "Michigan State Police", "title": "What to expect during a traffic stop",
+      "source": "Michigan State Police", "url": "https://www.michigan.gov/msp/services/safetytips/what-to-expect-during-a-traffic-stop",
+      "start": "Do you know what to do if you are pulled over", "end": "Follow us",
+      "keywords": ["pulled over", "traffic stop", "what to do", "stopped", "hands", "stay in car", "complaint", "supervisor", "ticket", "argue", "parada de tráfico", "me paró la policía"]
+    },
+    {
+      "id": "msp-faq", "jurisdiction": "MI", "kind": "guidance", "type": "faq",
+      "citation": "Michigan State Police Traffic Laws FAQ", "title": "Traffic Laws FAQs",
+      "source": "Michigan State Police", "url": "https://www.michigan.gov/msp/services/safetytips/traffic-laws-faqs",
+      "keywords": []
+    }
+  ]
+}

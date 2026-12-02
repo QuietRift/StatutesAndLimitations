@@ -213,27 +213,63 @@ struct MessageBubble: View {
     private var isUser: Bool { message.role == .user }
 
     var body: some View {
-        HStack {
-            if isUser { Spacer(minLength: 40) }
-            Group {
-                if message.text.isEmpty {
-                    ProgressView()
-                } else {
-                    Text(message.text)
-                        .textSelection(.enabled)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                if isUser { Spacer(minLength: 40) }
+                Group {
+                    if message.text.isEmpty {
+                        ProgressView()
+                    } else {
+                        Text(message.text)
+                            .textSelection(.enabled)
+                    }
                 }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .foregroundStyle(isUser ? .white : .primary)
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(isUser ? Color(red: 0, green: 0.31, blue: 1) : Color(.secondarySystemBackground))
+                )
+                if !isUser { Spacer(minLength: 40) }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .foregroundStyle(isUser ? .white : .primary)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(isUser ? Color(red: 0, green: 0.31, blue: 1) : Color(.secondarySystemBackground))
-            )
-            if !isUser { Spacer(minLength: 40) }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(isUser ? "You: \(message.text)" : "SAL: \(message.text)")
+
+            if let sources = message.sources, !sources.isEmpty, !message.text.isEmpty {
+                SourceList(sources: sources)
+                    .padding(.leading, 6)
+                    .padding(.trailing, 40)
+            }
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(isUser ? "You: \(message.text)" : "SAL: \(message.text)")
+    }
+}
+
+/// Links to the official text SAL was given, so people can read the law for themselves.
+private struct SourceList: View {
+    let sources: [LawCitation]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Official sources")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+            ForEach(sources) { source in
+                Link(destination: source.url) {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Image(systemName: "building.columns")
+                            .imageScale(.small)
+                        Text("\(Text(source.citation).fontWeight(.semibold)) · \(source.title)")
+                    }
+                    .font(.caption)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                }
+                .accessibilityLabel("\(source.citation), \(source.title)")
+                .accessibilityHint("Opens the official text.")
+            }
+        }
     }
 }
 

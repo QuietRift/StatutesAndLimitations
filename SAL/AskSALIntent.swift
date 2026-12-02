@@ -19,14 +19,19 @@ struct AskSALIntent: AppIntent {
         case .success(let ready): responder = ready
         case .failure(let reason): throw AskSALError(message: reason.message)
         }
-        let answer = try await responder.reply(to: question)
+        let grounding = LawLibrary.shared.search(question, state: state)
+        let answer = try await responder.reply(to: question, grounding: grounding)
+        let sources = LawLibrary.citations(for: grounding)
 
         // Saving happens last, after anything that could make Siri re-run this intent.
         await MainActor.run {
             ChatHistoryStore.shared.save(Conversation(
                 state: state,
                 updatedAt: .now,
-                messages: [ChatMessage(role: .user, text: question), ChatMessage(role: .assistant, text: answer)]
+                messages: [
+                    ChatMessage(role: .user, text: question),
+                    ChatMessage(role: .assistant, text: answer, sources: sources.isEmpty ? nil : sources)
+                ]
             ))
         }
         return .result(value: answer, dialog: "\(answer)")
