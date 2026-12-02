@@ -1,13 +1,13 @@
 import AppIntents
 import Foundation
 
-/// Lets people ask SAL through Siri (“Hey Siri, ask SAL”), including hands-free and in CarPlay.
-/// Siri asks for the question, SAL answers on-device, and Siri reads the answer aloud.
+/// Lets people ask Sal through Siri (“Hey Siri, ask Sal”), including hands-free and in CarPlay.
+/// Siri asks for the question, Sal answers on-device, and Siri reads the answer aloud.
 struct AskSALIntent: AppIntent {
-    static let title: LocalizedStringResource = "Ask SAL"
-    static let description = IntentDescription("Ask SAL a question about traffic laws, traffic stops, or your rights on the road.")
+    static let title: LocalizedStringResource = "Ask Sal"
+    static let description = IntentDescription("Ask Sal a question about traffic laws, traffic stops, or your rights on the road.")
 
-    @Parameter(title: "Question", requestValueDialog: "What would you like to ask SAL?")
+    @Parameter(title: "Question", requestValueDialog: "What would you like to ask Sal?")
     var question: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -47,7 +47,7 @@ struct SALShortcuts: AppShortcutsProvider {
                 "Ask \(.applicationName) a question",
                 "Talk to \(.applicationName)"
             ],
-            shortTitle: "Ask SAL",
+            shortTitle: "Ask Sal",
             systemImageName: "bubble.left.and.bubble.right.fill"
         )
     }

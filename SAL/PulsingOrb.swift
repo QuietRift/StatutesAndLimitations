@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// SAL's round chat figure. It breathes gently at rest and pulses with each word while speaking.
+/// Sal's round chat figure. It breathes gently at rest and pulses with each word while speaking.
 struct PulsingOrb: View {
     enum Mode { case idle, listening, thinking, speaking }
 
@@ -36,7 +36,7 @@ struct PulsingOrb: View {
         }
         .onChange(of: wordBeat) { lastBeat = .now }
         .accessibilityElement()
-        .accessibilityLabel("SAL")
+        .accessibilityLabel("Sal")
         .accessibilityValue(accessibilityValue)
     }
 
