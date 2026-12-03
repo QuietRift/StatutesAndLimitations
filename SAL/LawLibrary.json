@@ -2270,7 +2270,13 @@
     "obstructing",
     "assault officer",
     "resist arrest",
-    "felony"
+    "felony",
+    "record police",
+    "film police",
+    "filming",
+    "recording",
+    "stay back",
+    "interfere"
    ],
    "passages": [
     {
@@ -2375,6 +2381,67 @@
     }
    ],
    "lastAmended": "Am. 2012, Act 60, Eff. Nov. 1, 2012"
+  },
+  {
+   "id": "mcl-750-539a",
+   "jurisdiction": "MI",
+   "kind": "statute",
+   "citation": "MCL 750.539a",
+   "title": "Definitions.",
+   "act": "Michigan Penal Code",
+   "source": "Michigan Legislature",
+   "url": "https://legislature.mi.gov/Laws/MCL?objectName=mcl-750-539a",
+   "keywords": [
+    "eavesdropping",
+    "eavesdrop",
+    "private conversation",
+    "private place",
+    "record",
+    "recording",
+    "film",
+    "filming",
+    "consent to record",
+    "grabar"
+   ],
+   "passages": [
+    {
+     "label": "MCL 750.539a(1)",
+     "text": "(1) \"Private place\" means a place where one may reasonably expect to be safe from casual or hostile intrusion or surveillance but does not include a place to which the public or substantial group of the public has access."
+    },
+    {
+     "label": "MCL 750.539a(2)",
+     "text": "(2) \"Eavesdrop\" or \"eavesdropping\" means to overhear, record, amplify or transmit any part of the private discourse of others without the permission of all persons engaged in the discourse. Neither this definition or any other provision of this act shall modify or affect any law or regulation concerning interception, divulgence or recording of messages transmitted by communications common carriers."
+    }
+   ],
+   "lastAmended": "Add. 1966, Act 319, Eff. Mar. 10, 1967"
+  },
+  {
+   "id": "mcl-750-539c",
+   "jurisdiction": "MI",
+   "kind": "statute",
+   "citation": "MCL 750.539c",
+   "title": "Eavesdropping upon private conversation.",
+   "act": "Michigan Penal Code",
+   "source": "Michigan Legislature",
+   "url": "https://legislature.mi.gov/Laws/MCL?objectName=mcl-750-539c",
+   "keywords": [
+    "eavesdropping",
+    "eavesdrop",
+    "private conversation",
+    "record a conversation",
+    "record",
+    "recording",
+    "secretly record",
+    "consent to record",
+    "grabar"
+   ],
+   "passages": [
+    {
+     "label": "MCL 750.539c",
+     "text": "Any person who is present or who is not present during a private conversation and who wilfully uses any device to eavesdrop upon the conversation without the consent of all parties thereto, or who knowingly aids, employs or procures another person to do the same in violation of this section, is guilty of a felony punishable by imprisonment in a state prison for not more than 2 years or by a fine of not more than $2,000.00, or both."
+    }
+   ],
+   "lastAmended": "Add. 1966, Act 319, Eff. Mar. 10, 1967"
   },
   {
    "id": "mcl-750-227",
@@ -2755,6 +2822,42 @@
     }
    ],
    "lastAmended": "Am. 1990, Act 79, Imd. Eff. May 24, 1990"
+  },
+  {
+   "id": "us-const-amend-1",
+   "jurisdiction": "US",
+   "kind": "constitution",
+   "citation": "U.S. Const. amend. I",
+   "title": "Freedom of speech and of the press",
+   "source": "National Archives",
+   "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+   "keywords": [
+    "record",
+    "recording",
+    "film",
+    "filming",
+    "video",
+    "camera",
+    "record police",
+    "film police",
+    "record the officer",
+    "livestream",
+    "grabar",
+    "filmar",
+    "first amendment",
+    "1st amendment",
+    "free speech",
+    "freedom of speech",
+    "freedom of the press",
+    "primera enmienda"
+   ],
+   "act": "",
+   "passages": [
+    {
+     "label": "U.S. Const. amend. I",
+     "text": "Congress shall make no law respecting an establishment of religion, or prohibiting the free exercise thereof; or abridging the freedom of speech, or of the press; or the right of the people peaceably to assemble, and to petition the Government for a redress of grievances."
+    }
+   ]
   },
   {
    "id": "us-const-amend-4",

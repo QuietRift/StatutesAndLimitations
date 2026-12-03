@@ -10,6 +10,7 @@ There are no third-party packages and no network AI services.
 - **Welcome and state selection** (`WelcomeView`, `StateLocationManager`, `StateSelectionView`, `USState`): finds your state from one approximate location, or lets you pick it yourself.
 - **Chat** (`ChatView`, `ChatModel`, `LocalAssistant`): ask Sal by typing or by voice. Replies stream in and are read aloud. Turn on the ear button for hands-free "Hey Sal".
 - **Official law text** (`LawLibrary`, `LawLibrary.json`): each question is matched against bundled official law text, and the best passages are handed to the model so answers cite real sections. Sources appear as links under each answer. See "Official sources" below.
+- **Rights at a stop** (`StopBriefing`): saying "I'm being pulled over" (or tapping that button in Chat), asking "what are my rights?", or asking about filming police gets a ready-made, sourced answer right away, without waiting for the model. Michigan only, English only.
 - **Laws At A Glance** (`LawsAtAGlanceView`): quick topics that send a ready-made question to Chat.
 - **History** (`HistoryView`, `ChatHistoryStore`): past conversations, saved as JSON on this device only.
 - **Voice** (`SpeechServices`, `SpeechLanguage`): on-device speech recognition (`SpeechAnalyzer`) and speech output (`AVSpeechSynthesizer`) in a dozen languages.
@@ -124,6 +125,8 @@ The OS does not repeat its permission dialog after a decision. On later requests
 - Hands-free: "Hey Sal" followed by a question sends after a short pause, and listening resumes after the answer.
 - Follow-ups: after an answer, a question asked within about 5 seconds needs no "Hey Sal". Silence, or "no thanks", returns to waiting for "Hey Sal".
 - Intro: "Hi, I'm Sal" plays on the first launch only.
+- Rights at a stop: "Hey Sal, I'm being pulled over" speaks the rights briefing at once, with sources under it. "Can I film the police?" gives the recording answer.
+- Voice: with only the basic voice installed, Chat shows a tip to download an Enhanced or Premium voice. After downloading one, Sal uses it.
 - Laws At A Glance: each topic switches to Chat and asks its question.
 - History: conversations appear, open, swipe to delete, and Clear All works.
 - Siri: "Ask Sal" answers and the conversation appears in History.

@@ -44,8 +44,10 @@
     { "section": "257.320a", "file": "Chapter 257.xml", "act": "Michigan Vehicle Code", "keywords": ["points", "driving record", "point system", "how many points", "puntos"] },
 
     { "section": "750.479", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["resisting", "obstructing", "resist arrest", "obstruct", "refuse to identify", "lie to police"] },
-    { "section": "750.81d", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["resisting", "obstructing", "assault officer", "resist arrest", "felony"] },
+    { "section": "750.81d", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["resisting", "obstructing", "assault officer", "resist arrest", "felony", "record police", "film police", "filming", "recording", "stay back", "interfere"] },
     { "section": "750.479a", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["flee", "fleeing", "eluding", "failure to stop", "run from police"] },
+    { "section": "750.539a", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["eavesdropping", "eavesdrop", "private conversation", "private place", "record", "recording", "film", "filming", "consent to record", "grabar"] },
+    { "section": "750.539c", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["eavesdropping", "eavesdrop", "private conversation", "record a conversation", "record", "recording", "secretly record", "consent to record", "grabar"] },
     { "section": "750.227", "file": "Chapter 750.xml", "act": "Michigan Penal Code", "keywords": ["gun", "pistol", "firearm", "concealed weapon", "ccw", "knife", "weapon in car", "arma", "pistola"] },
 
     { "section": "764.15", "file": "Chapter 760.xml", "act": "Code of Criminal Procedure", "keywords": ["arrest", "arrest without warrant", "probable cause", "warrant", "arresto"] },
@@ -56,6 +58,13 @@
     { "section": "500.3102", "file": "Chapter 500.xml", "act": "Insurance Code of 1956", "keywords": ["no insurance", "uninsured", "driving without insurance", "penalty", "seguro"] }
   ],
   "pages": [
+    {
+      "id": "us-const-amend-1", "jurisdiction": "US", "kind": "constitution",
+      "citation": "U.S. Const. amend. I", "title": "Freedom of speech and of the press",
+      "source": "National Archives", "url": "https://www.archives.gov/founding-docs/bill-of-rights-transcript",
+      "start": "Congress shall make no law", "end": "Article the fourth",
+      "keywords": ["record", "recording", "film", "filming", "video", "camera", "record police", "film police", "record the officer", "livestream", "grabar", "filmar", "first amendment", "1st amendment", "free speech", "freedom of speech", "freedom of the press", "primera enmienda"]
+    },
     {
       "id": "us-const-amend-4", "jurisdiction": "US", "kind": "constitution",
       "citation": "U.S. Const. amend. IV", "title": "Searches and seizures",

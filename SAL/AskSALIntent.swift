@@ -14,14 +14,22 @@ struct AskSALIntent: AppIntent {
         let savedCode = UserDefaults.standard.string(forKey: "sal.selectedState") ?? USState.michigan.rawValue
         let state = USState(rawValue: savedCode) ?? .michigan
 
-        let responder: any ChatResponder
-        switch LocalAssistant.makeResponder(for: state) {
-        case .success(let ready): responder = ready
-        case .failure(let reason): throw AskSALError(message: reason.message)
+        let answer: String
+        let sources: [LawCitation]
+        if let ready = StopBriefing.answer(to: question, state: state) {
+            // Being pulled over: answer right away with the ready-made rights briefing.
+            answer = ready.text
+            sources = ready.citations
+        } else {
+            let responder: any ChatResponder
+            switch LocalAssistant.makeResponder(for: state) {
+            case .success(let ready): responder = ready
+            case .failure(let reason): throw AskSALError(message: reason.message)
+            }
+            let grounding = LawLibrary.shared.search(question, state: state)
+            answer = try await responder.reply(to: question, grounding: grounding)
+            sources = LawLibrary.citations(for: grounding)
         }
-        let grounding = LawLibrary.shared.search(question, state: state)
-        let answer = try await responder.reply(to: question, grounding: grounding)
-        let sources = LawLibrary.citations(for: grounding)
 
         // Saving happens last, after anything that could make Siri re-run this intent.
         await MainActor.run {

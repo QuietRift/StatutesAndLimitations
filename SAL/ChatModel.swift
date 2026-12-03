@@ -163,6 +163,12 @@ final class ChatModel {
     func send(_ text: String) {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty, !isThinking else { return }
+        // Someone being pulled over, or asking about filming, gets their rights right away.
+        // This works even on phones that can't run the on-device model.
+        if let answer = StopBriefing.answer(to: prompt, state: state) {
+            giveReadyAnswer(answer, after: prompt)
+            return
+        }
         guard let responder else {
             errorMessage = unavailableMessage
             return
@@ -208,6 +214,21 @@ final class ChatModel {
             saveToHistory()
             resumeHandsFreeIfNeeded()
         }
+    }
+
+    /// Shows and speaks one of Sal's ready-made answers about rights at a stop.
+    private func giveReadyAnswer(_ answer: StopBriefing.Answer, after prompt: String) {
+        speech.stop()
+        mic.stop()
+        heardWakeWord = false
+        speech.languageHint = "en"
+        messages.append(Message(role: .user, text: prompt))
+        let sources = answer.citations
+        messages.append(Message(role: .assistant, text: answer.text, sources: sources.isEmpty ? nil : sources))
+        saveToHistory()
+        if speaksReplies { speech.speak(answer.text) }
+        // When muted, go straight back to listening; otherwise that happens after Sal finishes.
+        resumeHandsFreeIfNeeded()
     }
 
     private func saveToHistory() {

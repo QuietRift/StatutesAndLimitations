@@ -75,6 +75,16 @@ final class SpeechOutput: NSObject {
         return voice
     }
 
+    /// True when an Enhanced or Premium voice is installed for this language. The built-in
+    /// compact voices are the ones that sound robotic.
+    static func hasNaturalVoice(for languageCode: String) -> Bool {
+        AVSpeechSynthesisVoice.speechVoices().contains {
+            ($0.language == languageCode || $0.language.hasPrefix(languageCode + "-"))
+                && $0.quality != .default
+                && !$0.voiceTraits.contains(.isNoveltyVoice)
+        }
+    }
+
     /// Uses the spoken-audio playback mode, which is tuned for voice and avoids the
     /// thinner sound of the record-enabled session used while listening.
     private static func configureSessionForSpeech() {
@@ -91,6 +101,11 @@ final class SpeechOutput: NSObject {
         }
         // Say the assistant's name as a name (“Sal”), not letter by letter (“S-A-L”).
         result = result.replacing(/\bSAL\b/, with: "Sal")
+        // “MCL 257.602b” read aloud is a mouthful of numbers; “section 602b of Michigan law” isn't.
+        result = result.replacing(/\bMCL\s+\d+\.(\d+[a-z]?)/) { "section \($0.1) of Michigan law" }
+        // “$2,000.00” → “$2,000”, so the voice doesn't add “and zero cents”.
+        result = result.replacing(/(\$[\d,]+)\.00\b/) { String($0.1) }
+        result = result.replacingOccurrences(of: "e.g.", with: "for example")
         return result
             .replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
