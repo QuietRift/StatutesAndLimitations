@@ -18,6 +18,7 @@
 		1B42960130B7346800F6A007 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960030B7346800F6A007 /* ChatView.swift */; };
 		1B42960330B735DE00F6A007 /* ChatHistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960230B735DE00F6A007 /* ChatHistoryStore.swift */; };
 		1B42960530B7361300F6A007 /* LawsAtAGlanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960430B7361300F6A007 /* LawsAtAGlanceView.swift */; };
+		A1B2C3D4E5F60718293A4B5D /* LawTopics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* LawTopics.swift */; };
 		1B42960730B7361900F6A007 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960630B7361900F6A007 /* HistoryView.swift */; };
 		1B42960930B7361D00F6A007 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960830B7361D00F6A007 /* MainTabView.swift */; };
 		1B42960B30B73C2C00F6A007 /* SpeechLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B42960A30B73C2C00F6A007 /* SpeechLanguage.swift */; };
@@ -43,6 +44,7 @@
 		1B42960030B7346800F6A007 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		1B42960230B735DE00F6A007 /* ChatHistoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatHistoryStore.swift; sourceTree = "<group>"; };
 		1B42960430B7361300F6A007 /* LawsAtAGlanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LawsAtAGlanceView.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* LawTopics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LawTopics.swift; sourceTree = "<group>"; };
 		1B42960630B7361900F6A007 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		1B42960830B7361D00F6A007 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
 		1B42960A30B73C2C00F6A007 /* SpeechLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechLanguage.swift; sourceTree = "<group>"; };
@@ -87,6 +89,7 @@
 				1B42960030B7346800F6A007 /* ChatView.swift */,
 				1B42960230B735DE00F6A007 /* ChatHistoryStore.swift */,
 				1B42960430B7361300F6A007 /* LawsAtAGlanceView.swift */,
+				A1B2C3D4E5F60718293A4B5C /* LawTopics.swift */,
 				184989BB4131B7AC533A60CA /* LawLibrary.swift */,
 				53F59788069307656F7F33C7 /* StopBriefing.swift */,
 				19BE08D2E6268E4E4283996C /* LawLibrary.json */,
@@ -192,6 +195,7 @@
 				438B646351DD70866ED67BBA /* USState.swift in Sources */,
 				1B42960730B7361900F6A007 /* HistoryView.swift in Sources */,
 				1B42960530B7361300F6A007 /* LawsAtAGlanceView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5D /* LawTopics.swift in Sources */,
 				DD33BD433FFF96D2E5582C11 /* LawLibrary.swift in Sources */,
 				F54C49EECE103815CCD7ACE7 /* StopBriefing.swift in Sources */,
 				637FBAEE48AE16620CF23832 /* StateLocationManager.swift in Sources */,

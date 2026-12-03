@@ -162,9 +162,9 @@ struct WelcomeView: View {
             .foregroundStyle(foreground)
             .accessibilityHidden(true)
 
-            Text("SAL")
+            Text("Sal")
                 .font(.system(size: brandSize, weight: .heavy))
-                .tracking(-1)
+                .tracking(-0.5)
                 .foregroundStyle(foreground)
             Text("Statute & Limitations")
                 .font(.system(.title3, weight: .semibold))
@@ -172,7 +172,6 @@ struct WelcomeView: View {
                 .foregroundStyle(foreground)
         }
         .accessibilityElement(children: .combine)
-        // The wordmark is in capitals, but the assistant's name is said “Sal”, not spelled out.
         .accessibilityLabel("Sal, Statute & Limitations")
     }
 }

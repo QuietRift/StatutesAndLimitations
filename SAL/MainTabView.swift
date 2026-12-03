@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The app's home after onboarding: Chat, Laws At A Glance, and History.
+/// The app's home after onboarding: Chat, Laws, and History.
 struct MainTabView: View {
     @Binding var stateCode: String
 
@@ -22,11 +22,13 @@ struct MainTabView: View {
             .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right.fill") }
             .tag(AppTab.chat)
 
-            LawsAtAGlanceView(state: state) { question in
+            LawsAtAGlanceView(state: state, onAsk: { question in
                 pendingQuestion = question
                 selectedTab = .chat
-            }
-            .tabItem { Label("Laws At A Glance", systemImage: "book.closed.fill") }
+            }, onSelectState: { newState in
+                stateCode = newState.rawValue
+            })
+            .tabItem { Label("Laws", systemImage: "book.fill") }
             .tag(AppTab.laws)
 
             HistoryView()
