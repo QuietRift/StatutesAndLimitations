@@ -11,7 +11,7 @@ There are no third-party packages and no network AI services.
 - **Chat** (`ChatView`, `ChatModel`, `LocalAssistant`): ask Sal by typing or by voice. Replies stream in and are read aloud. Turn on the ear button for hands-free "Hey Sal".
 - **Official law text** (`LawLibrary`, `LawLibrary.json`): each question is matched against bundled official law text, and the best passages are handed to the model so answers cite real sections. Sources appear as links under each answer. See "Official sources" below.
 - **Rights at a stop** (`StopBriefing`): saying "I'm being pulled over" (or tapping that button in Chat), asking "what are my rights?", or asking about filming police gets a ready-made, sourced answer right away, without waiting for the model. Michigan only, English only.
-- **Laws At A Glance** (`LawsAtAGlanceView`): quick topics that send a ready-made question to Chat.
+- **Laws** (`LawsAtAGlanceView`, content in `LawTopics.swift`): a grid of Michigan topics. Each opens plain-language summaries, and each summary has a "Read the law" link that shows the official text from `LawLibrary.json` in a sheet. Topics and laws can be starred into Favorites (saved on the device). Each topic also has an "Ask Sal" button that sends a ready-made question to Chat.
 - **History** (`HistoryView`, `ChatHistoryStore`): past conversations, saved as JSON on this device only.
 - **Voice** (`SpeechServices`, `SpeechLanguage`): on-device speech recognition (`SpeechAnalyzer`) and speech output (`AVSpeechSynthesizer`) in a dozen languages.
 - **Siri** (`AskSALIntent`): "Hey Siri, ask Sal" answers through Siri and saves to History.
@@ -29,7 +29,7 @@ There are no third-party packages and no network AI services.
 2. The bundle identifier is `com.tusken.sal`. Change it if you sign with a different team.
 3. Run. The welcome screen follows the device's light/dark appearance. The Light, Dark and Large text previews are in `WelcomeView.swift`.
 
-After a state is confirmed, `SALApp.swift` opens `MainTabView` (Chat, Laws At A Glance, History). The welcome screen is not shown again.
+After a state is confirmed, `SALApp.swift` opens `MainTabView` (Chat, Laws, History). The welcome screen is not shown again.
 
 ## Privacy
 
@@ -127,7 +127,7 @@ The OS does not repeat its permission dialog after a decision. On later requests
 - Intro: "Hi, I'm Sal" plays on the first launch only.
 - Rights at a stop: "Hey Sal, I'm being pulled over" speaks the rights briefing at once, with sources under it. "Can I film the police?" gives the recording answer.
 - Voice: with only the basic voice installed, Chat shows a tip to download an Enhanced or Premium voice. After downloading one, Sal uses it.
-- Laws At A Glance: each topic switches to Chat and asks its question.
+- Laws: tap a tile, tap "Read the law" on a summary (the sheet opens on the right passage and closes with the X), star a topic or law and find it under Favorites, and tap "Ask Sal" to switch to Chat.
 - History: conversations appear, open, swipe to delete, and Clear All works.
 - Siri: "Ask Sal" answers and the conversation appears in History.
 - Grounding: ask about phones while driving, breath test refusals, car searches, and carrying a pistol. Each answer should name a real section, and the "Official sources" links under it should open the official text. An off-topic question should get no source links.
