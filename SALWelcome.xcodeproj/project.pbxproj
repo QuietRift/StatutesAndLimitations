@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		DD33BD433FFF96D2E5582C11 /* LawLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 184989BB4131B7AC533A60CA /* LawLibrary.swift */; };
+		F54C49EECE103815CCD7ACE7 /* StopBriefing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53F59788069307656F7F33C7 /* StopBriefing.swift */; };
 		EEF0EBC270A206DD6A59A878 /* LawLibrary.json in Resources */ = {isa = PBXBuildFile; fileRef = 19BE08D2E6268E4E4283996C /* LawLibrary.json */; };
 		081FF88E0F4A9DF7CB3E8B9F /* StateSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33439D00203BA5F1DFFD1DC0 /* StateSelectionView.swift */; };
 		1B4295F930B7342500F6A007 /* LocalAssistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B4295F830B7342500F6A007 /* LocalAssistant.swift */; };
@@ -32,6 +33,7 @@
 
 /* Begin PBXFileReference section */
 		184989BB4131B7AC533A60CA /* LawLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LawLibrary.swift; sourceTree = "<group>"; };
+		53F59788069307656F7F33C7 /* StopBriefing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StopBriefing.swift; sourceTree = "<group>"; };
 		19BE08D2E6268E4E4283996C /* LawLibrary.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = LawLibrary.json; sourceTree = "<group>"; };
 		0F4B982BD1D9BED7A00E8004 /* USState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USState.swift; sourceTree = "<group>"; };
 		1B4295F830B7342500F6A007 /* LocalAssistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAssistant.swift; sourceTree = "<group>"; };
@@ -86,6 +88,7 @@
 				1B42960230B735DE00F6A007 /* ChatHistoryStore.swift */,
 				1B42960430B7361300F6A007 /* LawsAtAGlanceView.swift */,
 				184989BB4131B7AC533A60CA /* LawLibrary.swift */,
+				53F59788069307656F7F33C7 /* StopBriefing.swift */,
 				19BE08D2E6268E4E4283996C /* LawLibrary.json */,
 				1B42960630B7361900F6A007 /* HistoryView.swift */,
 				1B42960830B7361D00F6A007 /* MainTabView.swift */,
@@ -190,6 +193,7 @@
 				1B42960730B7361900F6A007 /* HistoryView.swift in Sources */,
 				1B42960530B7361300F6A007 /* LawsAtAGlanceView.swift in Sources */,
 				DD33BD433FFF96D2E5582C11 /* LawLibrary.swift in Sources */,
+				F54C49EECE103815CCD7ACE7 /* StopBriefing.swift in Sources */,
 				637FBAEE48AE16620CF23832 /* StateLocationManager.swift in Sources */,
 				1B42960F30B73CD600F6A007 /* CarPlaySceneDelegate.swift in Sources */,
 				1B4295FD30B7344D00F6A007 /* ChatModel.swift in Sources */,

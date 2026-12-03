@@ -9,6 +9,9 @@ struct ChatView: View {
     @State private var showsStatePicker = false
     /// Remembers whether “Hey Sal” hands-free listening was on, so it starts again when the app opens.
     @AppStorage("sal.handsFreeEnabled") private var handsFreeEnabled = false
+    @AppStorage("sal.voiceTipDismissed") private var voiceTipDismissed = false
+    /// Checked when the chat appears or the app comes back, since people download voices in Settings.
+    @State private var hasNaturalVoice = true
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isComposerFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var orbSize = 170.0
@@ -36,6 +39,24 @@ struct ChatView: View {
                     .contentTransition(.opacity)
                     .animation(.default, value: statusText)
                     .padding(.bottom, 8)
+
+                if showsVoiceTip { voiceTip }
+
+                if !model.hasConversation && model.state == .michigan {
+                    Button {
+                        model.send("I’m being pulled over")
+                    } label: {
+                        Label("I’m being pulled over", systemImage: "light.beacon.max")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(Capsule().fill(Color.red.opacity(0.12)))
+                            .foregroundStyle(.red)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Sal tells you your rights at a traffic stop right away.")
+                    .padding(.bottom, 8)
+                }
 
                 messageList
             }
@@ -103,17 +124,24 @@ struct ChatView: View {
             }
         }
         .onAppear {
+            checkVoice()
             if handsFreeEnabled { model.restoreHandsFree() }
             model.greetIfNeeded()
             sendPendingQuestion()
             model.resumeAudio()
         }
         .onChange(of: pendingQuestion) { sendPendingQuestion() }
+        .onChange(of: model.language) { checkVoice() }
         // Also catches hands-free turning itself off, for example when mic access is denied.
         .onChange(of: model.handsFree) { handsFreeEnabled = model.handsFree }
         // Release the mic when the app leaves the screen (for example when CarPlay takes over).
         .onChange(of: scenePhase) {
-            if scenePhase == .active { model.resumeAudio() } else { model.pauseAudio() }
+            if scenePhase == .active {
+                checkVoice()
+                model.resumeAudio()
+            } else {
+                model.pauseAudio()
+            }
         }
         .onDisappear { model.pauseAudio() }
     }
@@ -134,6 +162,45 @@ struct ChatView: View {
         case .thinking: "Thinking…"
         case .idle: model.isWaitingForWakeWord ? "Say “Hey Sal” and ask your question" : "Tap the mic to talk, or type below"
         }
+    }
+
+    private var showsVoiceTip: Bool {
+        !voiceTipDismissed && model.speaksReplies && !hasNaturalVoice
+    }
+
+    private func checkVoice() {
+        hasNaturalVoice = SpeechOutput.hasNaturalVoice(for: model.language.languageCode)
+    }
+
+    private var voiceSettingsPath: String {
+        if #available(iOS 26.0, *) { return "Settings › General › Read & Speak › Voices" }
+        return "Settings › Accessibility › Spoken Content › Voices"
+    }
+
+    /// Only the basic, robotic-sounding voice is installed. A free download fixes that.
+    private var voiceTip: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "waveform")
+                .foregroundStyle(.tint)
+            Text("Sal sounds much more natural with a downloaded voice. Go to \(voiceSettingsPath), pick your language, and download an Enhanced or Premium voice.")
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+                voiceTipDismissed = true
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Dismiss voice tip")
+            .padding(.top, -12)
+            .padding(.trailing, -12)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemBackground)))
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     private var isTakingQuestion: Bool { model.orbMode == .listening }
