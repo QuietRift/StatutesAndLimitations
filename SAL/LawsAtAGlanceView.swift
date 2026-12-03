@@ -43,7 +43,7 @@ struct LawsAtAGlanceView: View {
     }
 
     private var footerText: String {
-        var text = "Tap a topic to ask SAL. SAL gives general information, not legal advice."
+        var text = "Tap a topic to ask Sal. Sal gives general information, not legal advice."
         let library = LawLibrary.shared
         if let date = Self.libraryDate(library.generatedAt) {
             let sources = state == .michigan

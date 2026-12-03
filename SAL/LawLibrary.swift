@@ -1,6 +1,6 @@
 import Foundation
 
-/// A source SAL looked at for an answer, shown under the reply so people can read the law themselves.
+/// A source Sal looked at for an answer, shown under the reply so people can read the law themselves.
 struct LawCitation: Codable, Hashable, Identifiable {
     let citation: String
     let title: String
@@ -24,7 +24,7 @@ struct LawExcerpt: Hashable {
 /// Official law text bundled with the app (see Tools/update_laws.py), and a small keyword
 /// search that picks the passages most relevant to a question.
 ///
-/// The on-device model can misremember statutes, so SAL gives it the actual text to work from.
+/// The on-device model can misremember statutes, so Sal gives it the actual text to work from.
 /// Everything runs locally: no network, and the question never leaves the device.
 final class LawLibrary: @unchecked Sendable {
     // Immutable after init, so it's safe to share across threads.
@@ -187,7 +187,7 @@ final class LawLibrary: @unchecked Sendable {
     /// Formats excerpts for the model's prompt.
     static func promptContext(for excerpts: [LawExcerpt]) -> String {
         guard !excerpts.isEmpty else {
-            return "Official sources: none of SAL's official excerpts matched this question."
+            return "Official sources: none of Sal's official excerpts matched this question."
         }
         let lines = excerpts.enumerated().map { index, excerpt in
             let document = excerpt.document

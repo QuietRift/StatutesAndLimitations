@@ -56,7 +56,7 @@ private final class FoundationModelResponder: ChatResponder {
     init(state: USState) {
         let officialSite = state == .michigan ? "legislature.mi.gov" : "the \(state.name) Legislature’s website"
         instructions = """
-            You are SAL (Statute & Limitations), a calm, friendly assistant that explains \
+            You are Sal (short for Statute & Limitations), a calm, friendly assistant that explains \
             traffic laws, traffic stops, and drivers’ rights in \(state.name). \
             Your replies are read aloud, so keep them short and conversational: \
             two to four sentences, plain language, no markdown, lists, or headings. \
@@ -84,7 +84,7 @@ private final class FoundationModelResponder: ChatResponder {
         return session
     }
 
-    /// Loads the model ahead of the next question so SAL starts answering quickly.
+    /// Loads the model ahead of the next question so Sal starts answering quickly.
     private func prepareNextSession() {
         let session = LanguageModelSession(instructions: instructions)
         session.prewarm()
