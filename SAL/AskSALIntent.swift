@@ -1,13 +1,13 @@
 import AppIntents
 import Foundation
 
-/// Lets people ask SAL through Siri (“Hey Siri, ask SAL”), including hands-free and in CarPlay.
-/// Siri asks for the question, SAL answers on-device, and Siri reads the answer aloud.
+/// Lets people ask Sal through Siri (“Hey Siri, ask Sal”), including hands-free and in CarPlay.
+/// Siri asks for the question, Sal answers on-device, and Siri reads the answer aloud.
 struct AskSALIntent: AppIntent {
-    static let title: LocalizedStringResource = "Ask SAL"
-    static let description = IntentDescription("Ask SAL a question about traffic laws, traffic stops, or your rights on the road.")
+    static let title: LocalizedStringResource = "Ask Sal"
+    static let description = IntentDescription("Ask Sal a question about traffic laws, traffic stops, or your rights on the road.")
 
-    @Parameter(title: "Question", requestValueDialog: "What would you like to ask SAL?")
+    @Parameter(title: "Question", requestValueDialog: "What would you like to ask Sal?")
     var question: String
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
@@ -19,14 +19,19 @@ struct AskSALIntent: AppIntent {
         case .success(let ready): responder = ready
         case .failure(let reason): throw AskSALError(message: reason.message)
         }
-        let answer = try await responder.reply(to: question)
+        let grounding = LawLibrary.shared.search(question, state: state)
+        let answer = try await responder.reply(to: question, grounding: grounding)
+        let sources = LawLibrary.citations(for: grounding)
 
         // Saving happens last, after anything that could make Siri re-run this intent.
         await MainActor.run {
             ChatHistoryStore.shared.save(Conversation(
                 state: state,
                 updatedAt: .now,
-                messages: [ChatMessage(role: .user, text: question), ChatMessage(role: .assistant, text: answer)]
+                messages: [
+                    ChatMessage(role: .user, text: question),
+                    ChatMessage(role: .assistant, text: answer, sources: sources.isEmpty ? nil : sources)
+                ]
             ))
         }
         return .result(value: answer, dialog: "\(answer)")
@@ -47,7 +52,7 @@ struct SALShortcuts: AppShortcutsProvider {
                 "Ask \(.applicationName) a question",
                 "Talk to \(.applicationName)"
             ],
-            shortTitle: "Ask SAL",
+            shortTitle: "Ask Sal",
             systemImageName: "bubble.left.and.bubble.right.fill"
         )
     }

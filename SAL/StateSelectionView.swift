@@ -28,11 +28,11 @@ struct StateSelectionView: View {
                     }
                     .pickerStyle(.navigationLink)
                 } footer: {
-                    Text("Approximate location is enough. SAL saves your selected state on this device, not your coordinates.")
+                    Text("Approximate location is enough. Sal saves your selected state on this device, not your coordinates.")
                 }
 
                 Section {
-                    Text("Michigan is the first state available in SAL.")
+                    Text("Michigan is the first state available in Sal.")
                     if selectedState != .michigan {
                         Text("\(selectedState.name) is not supported yet. You can choose Michigan to explore its laws.")
                             .foregroundStyle(.secondary)

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Quick topics for the selected state. Each one hands a question to SAL in the Chat tab.
+/// Quick topics for the selected state. Each one hands a question to Sal in the Chat tab.
 struct LawsAtAGlanceView: View {
     let state: USState
     let onAsk: (String) -> Void
@@ -42,6 +42,26 @@ struct LawsAtAGlanceView: View {
         ]
     }
 
+    private var footerText: String {
+        var text = "Tap a topic to ask Sal. Sal gives general information, not legal advice."
+        let library = LawLibrary.shared
+        if let date = Self.libraryDate(library.generatedAt) {
+            let sources = state == .michigan
+                ? "the Michigan Legislature, Michigan State Police, and the U.S. Constitution"
+                : "the U.S. Constitution"
+            text += " Answers are based on official text from \(sources), last updated \(date)."
+        }
+        return text
+    }
+
+    private static func libraryDate(_ isoDate: String) -> String? {
+        let parts = isoDate.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3,
+              let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+        else { return nil }
+        return date.formatted(date: .long, time: .omitted)
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -71,12 +91,12 @@ struct LawsAtAGlanceView: View {
                             }
                             .padding(.vertical, 4)
                         }
-                        .accessibilityHint("Asks SAL about this topic in Chat.")
+                        .accessibilityHint("Asks Sal about this topic in Chat.")
                     }
                 } header: {
                     Text("\(state.name) topics")
                 } footer: {
-                    Text("Tap a topic to ask SAL. SAL gives general information, not legal advice.")
+                    Text(footerText)
                 }
             }
             .navigationTitle("Laws At A Glance")

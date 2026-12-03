@@ -16,7 +16,7 @@ final class ChatModel {
     var errorMessage: String?
     var speaksReplies = true
 
-    /// The language SAL listens in. Replies follow whatever language the person uses.
+    /// The language Sal listens in. Replies follow whatever language the person uses.
     var language = SpeechLanguage.current {
         didSet {
             SpeechLanguage.current = language
@@ -29,7 +29,7 @@ final class ChatModel {
         }
     }
 
-    /// When on, SAL listens continuously for “Hey SAL” followed by a question,
+    /// When on, Sal listens continuously for “Hey Sal” followed by a question,
     /// and starts listening again after each answer.
     var handsFree = false {
         didSet {
@@ -42,8 +42,14 @@ final class ChatModel {
         }
     }
 
-    /// True once “Hey SAL” has been heard and SAL is capturing the question.
+    /// True once “Hey Sal” has been heard and Sal is capturing the question.
     private(set) var heardWakeWord = false
+
+    /// True while Sal waits a few seconds after answering for a follow-up, with no wake word needed.
+    private(set) var isListeningForFollowUp = false
+
+    /// How long Sal keeps listening for a follow-up after answering before going back to “Hey Sal”.
+    static let followUpWindow: Duration = .seconds(5)
 
     /// Set when the on-device model can't be used on this device.
     let unavailableMessage: String?
@@ -56,6 +62,8 @@ final class ChatModel {
     @ObservationIgnored private var questionStart: Int?
     @ObservationIgnored private var silenceTask: Task<Void, Never>?
     @ObservationIgnored private var isEnablingHandsFree = false
+    /// True after a spoken question, so Sal listens for a follow-up once it finishes answering.
+    @ObservationIgnored private var isInConversation = false
 
     init(state: USState, history: ChatHistoryStore) {
         self.state = state
@@ -76,7 +84,7 @@ final class ChatModel {
     var orbMode: PulsingOrb.Mode {
         if speech.isSpeaking { return .speaking }
         if isThinking { return .thinking }
-        // While waiting for “Hey SAL”, the orb rests instead of looking like it's taking a question.
+        // While waiting for “Hey Sal”, the orb rests instead of looking like it's taking a question.
         if mic.isListening && (!handsFree || heardWakeWord) { return .listening }
         return .idle
     }
@@ -85,14 +93,23 @@ final class ChatModel {
 
     var hasConversation: Bool { messages.contains { $0.role == .user } }
 
-    /// Greets the person once when the chat first appears.
+    /// Introduces Sal the very first time the chat opens, and never again after that.
+    /// If the on-device model can't run, explains why every time instead.
     func greetIfNeeded() {
         guard messages.isEmpty else { return }
-        let greeting = unavailableMessage
-            ?? "Hi, I’m SAL. Ask me anything about traffic stops, traffic laws, or your rights on the road in \(state.name)."
+        if let unavailableMessage {
+            messages.append(Message(role: .assistant, text: unavailableMessage))
+            return
+        }
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: Self.hasIntroducedKey) else { return }
+        defaults.set(true, forKey: Self.hasIntroducedKey)
+        let greeting = "Hi, I’m Sal. Ask me anything about traffic stops, traffic laws, or your rights on the road in \(state.name)."
         messages.append(Message(role: .assistant, text: greeting))
         if speaksReplies { speech.speak(greeting) }
     }
+
+    private static let hasIntroducedKey = "sal.hasIntroduced"
 
     /// Starts a fresh conversation. The previous one stays in History.
     func startNewChat() {
@@ -111,6 +128,8 @@ final class ChatModel {
     func sendDraft() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
+        // A typed question ends any spoken back-and-forth.
+        endConversation()
         send(text)
     }
 
@@ -135,7 +154,7 @@ final class ChatModel {
         }
     }
 
-    /// Interrupts SAL mid-sentence.
+    /// Interrupts Sal mid-sentence.
     func stopSpeaking() {
         speech.stop()
         resumeHandsFreeIfNeeded()
@@ -154,15 +173,19 @@ final class ChatModel {
         heardWakeWord = false
         // The model answers in the question's language, so voice the reply in that language.
         speech.languageHint = SpeechLanguage.detectLanguage(of: prompt) ?? language.languageCode
+        // Look up the official law text the answer should rest on.
+        let previousQuestion = messages.last { $0.role == .user }?.text
+        let grounding = LawLibrary.shared.search(prompt, state: state, previousQuestion: previousQuestion)
         messages.append(Message(role: .user, text: prompt))
-        let reply = Message(role: .assistant, text: "")
+        let sources = LawLibrary.citations(for: grounding)
+        let reply = Message(role: .assistant, text: "", sources: sources.isEmpty ? nil : sources)
         messages.append(reply)
         isThinking = true
 
         replyTask = Task {
             var spokenCount = 0
             do {
-                for try await partial in responder.streamReply(to: prompt) {
+                for try await partial in responder.streamReply(to: prompt, grounding: grounding) {
                     // Look the reply up by ID; the conversation may have been reset mid-stream.
                     guard let index = messages.firstIndex(where: { $0.id == reply.id }) else { break }
                     messages[index].text = partial
@@ -176,7 +199,7 @@ final class ChatModel {
                     messages.remove(at: index)
                 }
                 if !(error is CancellationError) {
-                    errorMessage = "SAL couldn’t answer that. \(error.localizedDescription)"
+                    errorMessage = "Sal couldn’t answer that. \(error.localizedDescription)"
                 }
             }
             // A cancelled reply belongs to a conversation that was already reset.
@@ -192,14 +215,16 @@ final class ChatModel {
         history.save(Conversation(id: conversationID, state: state, updatedAt: .now, messages: messages))
     }
 
-    // MARK: - Hands-free (“Hey SAL”)
+    // MARK: - Hands-free (“Hey Sal”)
 
-    /// Matches “Hey SAL” and the ways speech recognition tends to spell it, in several languages.
+    /// Matches “Hey Sal” and the ways speech recognition tends to spell it, in several languages.
     private static let wakePhrase = /\b(?:hey|hi|hay|ey|ok|okay|oye|hé|hallo)[\s,.!]*(?:sal|saul|sol|sahl|sall)\b/.ignoresCase()
 
-    /// Starts listening for “Hey SAL”, or for a question directly when `skipWakeWord` is set
-    /// (for example after tapping the mic or “Talk to SAL” in CarPlay).
-    func listenHandsFree(skipWakeWord: Bool = false) {
+    /// Starts listening for “Hey Sal”, or for a question directly when `skipWakeWord` is set
+    /// (for example after tapping the mic or “Talk to Sal” in CarPlay).
+    /// With `followUp`, Sal listens for a question without the wake word for `followUpWindow`,
+    /// then goes back to waiting for “Hey Sal” if nothing is said.
+    func listenHandsFree(skipWakeWord: Bool = false, followUp: Bool = false) {
         guard unavailableMessage == nil else {
             errorMessage = unavailableMessage
             handsFree = false
@@ -212,8 +237,9 @@ final class ChatModel {
         }
         speech.stop()
         silenceTask?.cancel()
-        heardWakeWord = skipWakeWord
-        questionStart = skipWakeWord ? 0 : nil
+        isListeningForFollowUp = followUp
+        heardWakeWord = skipWakeWord || followUp
+        questionStart = heardWakeWord ? 0 : nil
         guard !isThinking else { return }
         Task {
             do {
@@ -221,12 +247,21 @@ final class ChatModel {
             } catch {
                 errorMessage = error.localizedDescription
                 handsFree = false
+                return
+            }
+            // The follow-up window starts once the mic is actually on.
+            guard followUp, isListeningForFollowUp, mic.isListening, mic.transcript.isEmpty else { return }
+            silenceTask?.cancel()
+            silenceTask = Task {
+                try? await Task.sleep(for: Self.followUpWindow)
+                guard !Task.isCancelled else { return }
+                finishHandsFreeQuestion()
             }
         }
     }
 
     /// Turns hands-free back on without starting the mic yet, so the greeting can play first.
-    /// Listening starts from `resumeAudio()` or when SAL finishes speaking.
+    /// Listening starts from `resumeAudio()` or when Sal finishes speaking.
     func restoreHandsFree() {
         guard !handsFree, unavailableMessage == nil else { return }
         isEnablingHandsFree = true
@@ -236,6 +271,7 @@ final class ChatModel {
 
     private func stopHandsFree() {
         silenceTask?.cancel()
+        endConversation()
         heardWakeWord = false
         questionStart = nil
         mic.stop()
@@ -243,7 +279,14 @@ final class ChatModel {
 
     private func resumeHandsFreeIfNeeded() {
         guard handsFree, !isThinking, !speech.isSpeaking, !mic.isListening else { return }
-        listenHandsFree()
+        // Mid-conversation, keep listening for a follow-up so the person doesn't need “Hey Sal” again.
+        listenHandsFree(followUp: isInConversation)
+    }
+
+    /// Goes back to waiting for “Hey Sal” before the next question.
+    private func endConversation() {
+        isInConversation = false
+        isListeningForFollowUp = false
     }
 
     private func handleHandsFreeTranscript(_ text: String) {
@@ -254,8 +297,10 @@ final class ChatModel {
         }
         guard let questionStart else { return }
 
-        // Send once the person pauses. Allow longer if they've only said “Hey SAL” so far.
+        // Send once the person pauses. Allow longer if they've only said “Hey Sal” so far.
         let question = Self.cleanQuestion(String(text.dropFirst(questionStart)))
+        // During a follow-up window, stray sounds that aren't words don't extend it.
+        if isListeningForFollowUp && question.isEmpty { return }
         silenceTask?.cancel()
         silenceTask = Task {
             try? await Task.sleep(for: .seconds(question.isEmpty ? 6 : 1.6))
@@ -267,22 +312,41 @@ final class ChatModel {
     private func finishHandsFreeQuestion() {
         silenceTask?.cancel()
         let question = Self.cleanQuestion(String(mic.stop().dropFirst(questionStart ?? 0)))
+        let wasFollowUp = isListeningForFollowUp
+        isListeningForFollowUp = false
         questionStart = nil
         heardWakeWord = false
         if question.isEmpty {
+            // Nothing was said, so the conversation is over until the next “Hey Sal”.
+            endConversation()
+            resumeHandsFreeIfNeeded()
+        } else if wasFollowUp, question.wholeMatch(of: Self.signOff) != nil {
+            // “No thanks”, “that's all” and the like close the conversation without asking the model.
+            endConversation()
+            if speaksReplies { speech.speak("Okay. Just say “Hey Sal” if you need me.") }
             resumeHandsFreeIfNeeded()
         } else {
+            isInConversation = true
             send(question)
         }
     }
 
+    /// Short replies that mean the person is done, said in answer to Sal's follow-up listening.
+    private static let signOff = /(?:no|nope|nah|no[\s,]+thanks?(?:[\s,]+you)?|that['’]?s[\s,]+(?:all|it)|thanks?(?:[\s,]+you)?(?:[\s,]+sal)?|i['’]?m[\s,]+(?:good|done|all[\s,]+set)|all[\s,]+set|nothing(?:[\s,]+else)?|bye|goodbye|stop)/.ignoresCase()
+
+    /// Trims the question, and drops a leading “Hey Sal” said during a follow-up.
     private static func cleanQuestion(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        var question = text.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        if let match = question.prefixMatch(of: wakePhrase) {
+            question = String(question[match.range.upperBound...])
+                .trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+        }
+        return question
     }
 
     // MARK: - Speaking while streaming
 
-    /// Speaks the first sentence as soon as it streams in so SAL responds quickly. The rest is
+    /// Speaks the first sentence as soon as it streams in so Sal responds quickly. The rest is
     /// held back and spoken as one utterance at the end, which keeps intonation flowing
     /// instead of resetting at every sentence. Returns the new count of spoken characters.
     private func speakCompletedSentences(in text: String, from spokenCount: Int) -> Int {
@@ -303,6 +367,7 @@ final class ChatModel {
     /// for example when the person switches tabs. Hands-free resumes on `resumeAudio()`.
     func pauseAudio() {
         silenceTask?.cancel()
+        endConversation()
         mic.stop()
         speech.stop()
     }

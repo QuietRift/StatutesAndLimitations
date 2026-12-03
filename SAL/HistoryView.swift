@@ -11,7 +11,7 @@ struct HistoryView: View {
                     ContentUnavailableView(
                         "No conversations yet",
                         systemImage: "clock.arrow.circlepath",
-                        description: Text("Your chats with SAL are saved here, on this device only.")
+                        description: Text("Your chats with Sal are saved here, on this device only.")
                     )
                 } else {
                     List {

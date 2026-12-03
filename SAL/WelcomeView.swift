@@ -172,6 +172,8 @@ struct WelcomeView: View {
                 .foregroundStyle(foreground)
         }
         .accessibilityElement(children: .combine)
+        // The wordmark is in capitals, but the assistant's name is said “Sal”, not spelled out.
+        .accessibilityLabel("Sal, Statute & Limitations")
     }
 }
 

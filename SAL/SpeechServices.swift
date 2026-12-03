@@ -89,6 +89,8 @@ final class SpeechOutput: NSObject {
         for symbol in ["**", "__", "`", "#", "* ", "- "] {
             result = result.replacingOccurrences(of: symbol, with: symbol.hasSuffix(" ") ? " " : "")
         }
+        // Say the assistant's name as a name (“Sal”), not letter by letter (“S-A-L”).
+        result = result.replacing(/\bSAL\b/, with: "Sal")
         return result
             .replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -122,7 +124,7 @@ extension SpeechOutput: AVSpeechSynthesizerDelegate {
     }
 }
 
-/// Transcribes the microphone so the person can talk to SAL.
+/// Transcribes the microphone so the person can talk to Sal.
 ///
 /// Uses `SpeechAnalyzer` and `SpeechTranscriber`, which run entirely on the device.
 /// Audio and transcripts are never sent to Apple, and only microphone permission is needed.
@@ -136,9 +138,9 @@ final class SpeechInput {
 
         var errorDescription: String? {
             switch self {
-            case .notAuthorized: "Allow microphone access in Settings to talk to SAL."
+            case .notAuthorized: "Allow microphone access in Settings to talk to Sal."
             case .unavailable: "On-device speech recognition isn’t available on this device. You can type instead."
-            case .languageUnavailable(let name): "SAL can’t listen in \(name) on this device yet. Choose another language or type instead."
+            case .languageUnavailable(let name): "Sal can’t listen in \(name) on this device yet. Choose another language or type instead."
             }
         }
     }

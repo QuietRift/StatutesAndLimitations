@@ -2,7 +2,7 @@ import Foundation
 import FoundationModels
 import NaturalLanguage
 
-/// A language SAL can listen in. Replies are spoken in whatever language they're written in.
+/// A language Sal can listen in. Replies are spoken in whatever language they're written in.
 struct SpeechLanguage: Identifiable, Hashable {
     /// A BCP-47 identifier such as "es-US".
     let id: String
@@ -35,7 +35,7 @@ struct SpeechLanguage: Identifiable, Hashable {
 
     static let english = SpeechLanguage(id: "en-US")
 
-    /// The saved choice, or the phone's language if SAL supports it.
+    /// The saved choice, or the phone's language if Sal supports it.
     static var current: SpeechLanguage {
         get {
             if let saved = UserDefaults.standard.string(forKey: storageKey) {
