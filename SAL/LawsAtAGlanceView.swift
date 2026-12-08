@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Laws tab: a grid of Michigan topics. Each opens plain-language summaries, and each summary
-/// links to the official text it comes from, shown in a sheet.
+/// opens a sheet with a summary of its law and a link to the official source.
 struct LawsAtAGlanceView: View {
     let state: USState
     let onAsk: (String) -> Void
@@ -227,7 +227,7 @@ struct LawsAtAGlanceView: View {
 
 // MARK: - Topic page
 
-/// The summaries for one topic. Each card's "Read the law" opens the official text in a sheet.
+/// The summaries for one topic. Each card's "About this law" opens a summary and a link to the law.
 struct LawTopicView: View {
     let topic: LawTopic
     let onAsk: (String) -> Void
@@ -272,7 +272,7 @@ struct LawTopicView: View {
                 .padding(.top, 6)
                 .accessibilityHint("Opens Chat and asks Sal about this topic.")
 
-                Text("Sal gives general information, not legal advice. Tap “Read the law” to see the official text each summary comes from.")
+                Text("Sal gives general information, not legal advice. Tap “About this law” for a summary and a link to the official source.")
                     .font(.footnote)
                     .foregroundStyle(LawsStyle.secondaryText(colorScheme))
                     .frame(maxWidth: .infinity)
@@ -298,7 +298,7 @@ struct LawTopicView: View {
             }
         }
         .sheet(item: $openLaw) { law in
-            LawTextSheet(document: law.document, focus: law.focus)
+            LawSummarySheet(document: law.document)
         }
     }
 
@@ -316,15 +316,15 @@ struct LawTopicView: View {
             if let document = point.document {
                 Divider()
                 Button {
-                    openLaw = OpenLaw(document: document, focus: point.focus)
+                    openLaw = OpenLaw(document: document)
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "doc.text.magnifyingglass")
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Read the law")
+                            Text("About this law")
                                 .font(.subheadline.weight(.semibold))
-                            Text(point.focus ?? document.citation)
+                            Text(document.citation)
                                 .font(.caption)
                                 .foregroundStyle(LawsStyle.secondaryText(colorScheme))
                                 .lineLimit(1)
@@ -338,8 +338,8 @@ struct LawTopicView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Read the law, \(point.focus ?? document.citation)")
-                .accessibilityHint("Shows the official text.")
+                .accessibilityLabel("About this law, \(document.citation)")
+                .accessibilityHint("Shows a summary and a link to the official law.")
             }
         }
         .padding(16)
@@ -348,27 +348,20 @@ struct LawTopicView: View {
     }
 }
 
-// MARK: - Law text sheet
+// MARK: - Law summary sheet
 
 struct OpenLaw: Identifiable {
     let document: LawLibrary.Document
-    let focus: String?
-    var id: String { "\(document.id)|\(focus ?? "")" }
+    var id: String { document.id }
 }
 
-/// The official text of one law, shown over the page it was opened from.
-struct LawTextSheet: View {
+/// One law in plain language, with a link to the official source for anyone who wants the full text.
+struct LawSummarySheet: View {
     let document: LawLibrary.Document
-    let focus: String?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     private var favorites: FavoriteLaws { .shared }
-
-    private var firstFocusIndex: Int? {
-        guard let focus else { return nil }
-        return document.passages.firstIndex { $0.label == focus }
-    }
 
     private var sourceLine: String {
         var parts: [String] = []
@@ -378,73 +371,81 @@ struct LawTextSheet: View {
         return parts.joined(separator: " · ")
     }
 
+    private var linkTitle: String {
+        document.kind == "guidance" ? "Read the full page" : "Read the full law"
+    }
+
+    private var host: String {
+        document.url.host() ?? "the official site"
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(document.citation)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(LawsStyle.blue)
-                            Text(document.displayTitle)
-                                .font(.title2.weight(.bold))
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(document.citation)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(LawsStyle.blue)
+                        Text(document.displayTitle)
+                            .font(.title2.weight(.bold))
+                            .foregroundStyle(LawsStyle.primaryText(colorScheme))
+                            .accessibilityAddTraits(.isHeader)
+                        if !sourceLine.isEmpty {
+                            Text(sourceLine)
+                                .font(.footnote)
+                                .foregroundStyle(LawsStyle.secondaryText(colorScheme))
+                        }
+                    }
+
+                    if let summary = document.plainSummary {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("In plain language")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(LawsStyle.secondaryText(colorScheme))
+                                .textCase(.uppercase)
+                            Text(summary)
+                                .font(.body)
                                 .foregroundStyle(LawsStyle.primaryText(colorScheme))
-                                .accessibilityAddTraits(.isHeader)
-                            if !sourceLine.isEmpty {
-                                Text(sourceLine)
-                                    .font(.footnote)
-                                    .foregroundStyle(LawsStyle.secondaryText(colorScheme))
-                            }
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-
-                        ForEach(Array(document.passages.enumerated()), id: \.offset) { index, passage in
-                            let highlighted = passage.label == focus
-                            VStack(alignment: .leading, spacing: 6) {
-                                if document.passages.count > 1 || passage.label != document.citation {
-                                    Text(passage.label)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(highlighted ? LawsStyle.blue : LawsStyle.secondaryText(colorScheme))
-                                }
-                                Text(passage.text)
-                                    .font(.body)
-                                    .foregroundStyle(LawsStyle.primaryText(colorScheme))
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(14)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .fill(highlighted ? LawsStyle.blue.opacity(colorScheme == .dark ? 0.22 : 0.09) : LawsStyle.cardFill(colorScheme))
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(highlighted ? LawsStyle.blue.opacity(0.45) : .clear, lineWidth: 1)
-                            )
-                            .id(index)
-                        }
-
-                        Link(destination: document.url) {
-                            Label("Open on \(document.url.host() ?? "the official site")", systemImage: "safari")
-                                .font(.subheadline.weight(.semibold))
-                        }
-                        .tint(LawsStyle.blue)
-
-                        Text("Official text bundled with Sal, last updated \(LawsFooter.libraryDate ?? LawLibrary.shared.generatedAt). This is general information, not legal advice.")
-                            .font(.footnote)
-                            .foregroundStyle(LawsStyle.secondaryText(colorScheme))
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .lawsCard(colorScheme)
                     }
-                    .textSelection(.enabled)
-                    .padding(16)
-                }
-                .background(LawsBackground().ignoresSafeArea())
-                .onAppear {
-                    guard let index = firstFocusIndex, index > 0 else { return }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                        withAnimation { proxy.scrollTo(index, anchor: .top) }
+
+                    Link(destination: document.url) {
+                        HStack(spacing: 10) {
+                            Image(systemName: "safari")
+                                .font(.title3)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(linkTitle)
+                                    .font(.headline)
+                                Text(host)
+                                    .font(.caption)
+                                    .opacity(0.85)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.right")
+                                .font(.subheadline.weight(.bold))
+                                .accessibilityHidden(true)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(LawsStyle.blue))
                     }
+                    .accessibilityLabel("\(linkTitle) on \(host)")
+                    .accessibilityHint("Opens the official source in Safari.")
+
+                    Text("This is general information, not legal advice. The link opens the official source, where you can read the law in full.")
+                        .font(.footnote)
+                        .foregroundStyle(LawsStyle.secondaryText(colorScheme))
                 }
+                .padding(16)
             }
+            .background(LawsBackground().ignoresSafeArea())
             .navigationTitle(document.citation)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -469,6 +470,7 @@ struct LawTextSheet: View {
             }
             .tint(LawsStyle.blue)
         }
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 }
@@ -517,7 +519,7 @@ struct FavoritesView: View {
                         Section("Laws") {
                             ForEach(favorites.laws, id: \.id) { document in
                                 Button {
-                                    openLaw = OpenLaw(document: document, focus: nil)
+                                    openLaw = OpenLaw(document: document)
                                 } label: {
                                     Label {
                                         VStack(alignment: .leading, spacing: 2) {
@@ -541,7 +543,7 @@ struct FavoritesView: View {
         .navigationTitle("Favorites")
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $openLaw) { law in
-            LawTextSheet(document: law.document, focus: law.focus)
+            LawSummarySheet(document: law.document)
         }
     }
 }
