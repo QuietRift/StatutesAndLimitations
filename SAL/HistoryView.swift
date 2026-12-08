@@ -3,6 +3,7 @@ import SwiftUI
 struct HistoryView: View {
     @Environment(ChatHistoryStore.self) private var history
     @State private var confirmsClearAll = false
+    @State private var showsMemory = false
 
     var body: some View {
         NavigationStack {
@@ -37,12 +38,20 @@ struct HistoryView: View {
                 ConversationDetailView(conversation: conversation)
             }
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        showsMemory = true
+                    } label: {
+                        Label("What Sal Remembers", systemImage: "brain.head.profile")
+                    }
+                }
                 if !history.conversations.isEmpty {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Clear All", role: .destructive) { confirmsClearAll = true }
                     }
                 }
             }
+            .sheet(isPresented: $showsMemory) { SalMemoryView() }
             .confirmationDialog("Delete all conversations?", isPresented: $confirmsClearAll, titleVisibility: .visible) {
                 Button("Delete All", role: .destructive, action: history.deleteAll)
             } message: {
@@ -67,6 +76,82 @@ private struct ConversationDetailView: View {
         }
         .navigationTitle(conversation.updatedAt.formatted(date: .abbreviated, time: .shortened))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Shows what Sal has picked up about the person, and lets them turn it off or erase it.
+private struct SalMemoryView: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var profile = SalMemory.shared.snapshot
+    @State private var isEnabled = SalMemory.shared.isEnabled
+    @State private var confirmsForget = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Toggle("Let Sal remember", isOn: $isEnabled)
+                        .onChange(of: isEnabled) { SalMemory.shared.isEnabled = isEnabled }
+                } footer: {
+                    Text("Sal notices things you tell it, like your name, how you drive, or that you want shorter answers, and what you ask about most. It uses that to fit its answers to you. All of it stays on this iPhone.")
+                }
+
+                if profile.isEmpty {
+                    Section {
+                        Text("Nothing yet. Try telling Sal “my name is…” or “keep it short.”")
+                            .foregroundStyle(.secondary)
+                    }
+                } else {
+                    Section("About you") {
+                        if let name = profile.name { LabeledContent("Name", value: name) }
+                        ForEach(profile.facts.keys.sorted(), id: \.self) { key in
+                            Text(Self.plainFact(key))
+                        }
+                        if profile.answerLength != .normal {
+                            LabeledContent("Answers", value: profile.answerLength == .short ? "Short" : "More detail")
+                        }
+                    }
+                    let topics = profile.topicCounts.sorted { $0.value > $1.value }.prefix(6).map { $0.key }
+                    if !topics.isEmpty {
+                        Section("You’ve asked about") {
+                            ForEach(topics, id: \.self) { topic in
+                                Text(topic).lineLimit(2)
+                            }
+                        }
+                    }
+                    Section {
+                        Button("Forget Everything", role: .destructive) { confirmsForget = true }
+                    }
+                }
+            }
+            .navigationTitle("What Sal Remembers")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .confirmationDialog("Erase what Sal remembers?", isPresented: $confirmsForget, titleVisibility: .visible) {
+                Button("Forget Everything", role: .destructive) {
+                    SalMemory.shared.forgetEverything()
+                    profile = SalMemory.shared.snapshot
+                }
+            } message: {
+                Text("Your conversation history isn’t affected.")
+            }
+        }
+    }
+
+    private static func plainFact(_ key: String) -> String {
+        switch key {
+        case "cdl": "Drives commercially (CDL)"
+        case "rideshare": "Drives for rideshare or delivery"
+        case "cpl": "Has a concealed pistol license"
+        case "newDriver": "Newer or young driver"
+        case "motorcycle": "Rides a motorcycle"
+        case "outOfState": "Has an out-of-state license"
+        default: key
+        }
     }
 }
 

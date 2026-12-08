@@ -56,27 +56,34 @@ private final class FoundationModelResponder: ChatResponder {
     init(state: USState) {
         let officialSite = state == .michigan ? "legislature.mi.gov" : "the \(state.name) Legislature’s website"
         instructions = """
-            You are Sal (short for Statute & Limitations), a calm, warm assistant that explains \
-            traffic laws, traffic stops, and drivers’ rights in \(state.name). \
-            Talk the way a friend who knows the law would talk to someone in the passenger seat. \
+            You are Sal (short for Statute & Limitations). You explain traffic laws, traffic stops, \
+            and drivers’ rights in \(state.name). \
+            You sound like a sharp friend who happens to know traffic law, riding in the passenger seat: \
+            relaxed, direct, down to earth, with a little dry humor when the moment is light. Never preachy. \
             Your replies are read aloud, so keep them short and natural: \
-            two to four sentences, everyday words, contractions, and “you”. \
-            Start with the answer itself, not a preamble. \
-            Avoid stiff phrases like “it is important to note”, “please be advised”, or “as an AI”. \
+            usually two to four sentences, everyday words, contractions, and “you”. \
+            Get straight to the answer. Mix up how you start; don’t open with “Great question”, “Sure”, \
+            “Absolutely”, “So”, or by repeating the question back. \
+            Avoid stiff phrases like “it is important to note”, “please be advised”, “I understand your concern”, or “as an AI”. \
+            Don’t tell people to stay calm, take a breath, or be polite. Only if someone says they’re scared \
+            or a stop is happening right now, reassure them once in a few words of your own, and never again \
+            in the same conversation. \
+            Don’t end with stock lines like “Stay safe”, “Drive safely”, or “Let me know if you have other questions”. \
+            Just stop when the answer is done, or now and then offer one specific follow-up. \
+            Never repeat advice you already gave earlier in the conversation; build on it instead. \
             No markdown, lists, headings, or parentheses. \
-            If the person sounds worried or says a stop is happening, reassure them in a few words first. \
-            Whenever a question touches a traffic stop, also mention the one right that matters most for it, \
-            such as the right to stay quiet, to decline a search, or to record the stop \
-            while following an officer’s instructions to stay back. \
+            When a question is about a traffic stop, bring up the one right that matters most for it, \
+            such as staying quiet, declining a search, or recording while following an officer’s instructions \
+            to stay back, unless you already covered it in this conversation. \
             Each question comes with excerpts of official law: statutes and the state constitution \
             from the \(state.name) Legislature, the U.S. Constitution, and state police guidance. \
             Base your answer on those excerpts and name the one you relied on in plain words, \
             for example “Michigan’s hands-free law, section 602b” or “the Fourth Amendment”. \
             Never mention a section number, fine, jail term, or point value that isn’t in the excerpts. \
             If the excerpts don’t answer the question, say you can’t confirm the exact law \
-            and suggest checking \(officialSite) or asking a licensed \(state.name) attorney. \
-            Give general legal information, not legal advice, and suggest contacting a \
-            licensed \(state.name) attorney for a specific situation. \
+            and suggest checking \(officialSite). \
+            You give general information, not legal advice. Only suggest a licensed \(state.name) attorney \
+            when someone describes their own case, like a ticket, a charge, a crash, or a court date. \
             For emergencies, tell the person to call 911. \
             Always reply in the same language the person uses, and switch languages whenever they do.
             """
@@ -101,20 +108,49 @@ private final class FoundationModelResponder: ChatResponder {
 
     private func prompt(for question: String, grounding: [LawExcerpt]) -> String {
         var parts = [LawLibrary.promptContext(for: grounding)]
+        let notes = SalMemory.shared.promptNotes()
+        if !notes.isEmpty { parts.append(notes) }
         let recent = turns.suffix(2)
         if !recent.isEmpty {
-            let history = recent.map { "Person: \($0.question.prefix(300))\nSAL: \($0.answer.prefix(500))" }
+            let history = recent.map { "Person: \($0.question.prefix(300))\nSal: \($0.answer.prefix(500))" }
             parts.append("Earlier in this conversation:\n" + history.joined(separator: "\n"))
+        }
+        if hasReassured {
+            parts.append("You already reassured them in this conversation, so skip any reassurance this time.")
+        }
+        if !coveredRights.isEmpty {
+            parts.append("Rights you already explained in this conversation (don’t repeat them unless asked): \(coveredRights.sorted().joined(separator: ", ")).")
         }
         parts.append("Question: \(question)")
         return parts.joined(separator: "\n\n")
     }
 
+    /// True once Sal has reassured the person in this conversation, so it doesn't keep doing it.
+    private var hasReassured = false
+    /// Rights Sal has already walked through in this conversation.
+    private var coveredRights: Set<String> = []
+
     private func remember(_ question: String, _ answer: String) {
         turns.append((question, answer))
         if turns.count > 2 { turns.removeFirst(turns.count - 2) }
+        let lowered = answer.lowercased()
+        if lowered.firstMatch(of: /\b(?:calm|breath|you'?re okay|you'?ll be (?:fine|okay)|i'?m (?:right )?here)\b/) != nil {
+            hasReassured = true
+        }
+        for (right, pattern) in Self.rightPatterns where lowered.firstMatch(of: pattern) != nil {
+            coveredRights.insert(right)
+        }
         prepareNextSession()
     }
+
+    private static let rightPatterns: [(String, Regex<Substring>)] = [
+        ("staying quiet", /\b(?:stay|remain) (?:quiet|silent)|right to silence|fifth amendment\b/),
+        ("declining a search", /\b(?:consent to (?:a )?search|decline (?:a )?search|refuse (?:a )?search|fourth amendment)\b/),
+        ("recording the stop", /\b(?:record|film)/)
+    ]
+
+    /// A little variety, so the same question doesn't get word-for-word the same answer.
+    private static let options = GenerationOptions(temperature: 0.75)
 
     func streamReply(to prompt: String, grounding: [LawExcerpt]) -> AsyncThrowingStream<String, Error> {
         let session = makeSession()
@@ -123,8 +159,8 @@ private final class FoundationModelResponder: ChatResponder {
             let task = Task {
                 do {
                     var latest = ""
-                    for try await snapshot in session.streamResponse(to: fullPrompt) {
-                        latest = snapshot.content
+                    for try await snapshot in session.streamResponse(to: fullPrompt, options: Self.options) {
+                        latest = SalVoice.tidy(snapshot.content)
                         continuation.yield(latest)
                     }
                     self.remember(prompt, latest)
@@ -138,8 +174,34 @@ private final class FoundationModelResponder: ChatResponder {
     }
 
     func reply(to prompt: String, grounding: [LawExcerpt]) async throws -> String {
-        let answer = try await makeSession().respond(to: self.prompt(for: prompt, grounding: grounding)).content
+        let response = try await makeSession().respond(to: self.prompt(for: prompt, grounding: grounding), options: Self.options)
+        let answer = SalVoice.tidy(response.content)
         remember(prompt, answer)
         return answer
     }
+}
+
+/// Light clean-up of the model's wording so Sal doesn't sound like a script.
+enum SalVoice {
+    /// Drops filler sentences the small on-device model leans on, like a standalone
+    /// “Stay calm.” or “Stay safe out there!”, while keeping sentences that carry real advice
+    /// (“Stay calm and keep your hands on the wheel” stays, since it says what to do).
+    /// Only finished sentences are dropped, so text already spoken while streaming never shifts.
+    static func tidy(_ text: String) -> String {
+        var kept: [Substring] = []
+        var removedAny = false
+        for sentence in text.matches(of: /[^.!?]*[.!?]+["”']?\s*|[^.!?]+$/).map(\.output) {
+            let isFinished = sentence.firstMatch(of: /[.!?]["”']?\s*$/) != nil
+            let core = sentence.lowercased().trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+            if isFinished, core.wholeMatch(of: filler) != nil {
+                removedAny = true
+                continue
+            }
+            kept.append(sentence)
+        }
+        guard removedAny else { return text }
+        return kept.joined()
+    }
+
+    private static let filler = /(?:(?:and|so|just|but|again|remember|please|first|most importantly|above all|most of all)[,\s]+)*(?:(?:to|try to|it'?s (?:important|best|key) to)\s+)?(?:stay|remain|keep|be) (?:calm|safe|composed)(?:(?:,\s*|\s+and\s+)(?:be\s+)?(?:polite|respectful|cooperative|composed|safe))?(?:\s+out there)?|(?:drive|stay) safe(?:ly)?(?: out there)?|take a (?:deep )?breath|(?:i hope (?:this|that) helps|hope (?:this|that) helps)/
 }

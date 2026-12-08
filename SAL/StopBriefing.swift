@@ -10,37 +10,75 @@ enum StopBriefing {
         let citations: [LawCitation]
     }
 
-    /// A ready-made answer for the question, or nil to let the model answer it.
-    /// English only for now; other languages go to the model, which gets the same sources.
-    static func answer(to question: String, state: USState) -> Answer? {
+    /// What kind of ready-made answer a question gets.
+    enum Kind { case pulledOver, rights, recording }
+
+    /// Which ready-made answer fits the question, if any. English only for now;
+    /// other languages go to the model, which gets the same sources.
+    static func kind(of question: String, state: USState) -> Kind? {
         guard state == .michigan else { return nil }
         let text = question.lowercased().replacingOccurrences(of: "’", with: "'")
-        if text.firstMatch(of: happeningNow) != nil {
-            return Answer(text: briefing(happeningNow: true), citations: citations(briefingSources))
-        }
-        if text.firstMatch(of: recordingQuestion) != nil {
-            return Answer(text: recordingAnswer, citations: citations(recordingSources))
-        }
-        if text.firstMatch(of: rightsQuestion) != nil {
-            return Answer(text: briefing(happeningNow: false), citations: citations(briefingSources))
-        }
+        if text.firstMatch(of: happeningNow) != nil { return .pulledOver }
+        if text.firstMatch(of: recordingQuestion) != nil { return .recording }
+        if text.firstMatch(of: rightsQuestion) != nil { return .rights }
         return nil
+    }
+
+    /// A ready-made answer for the question, or nil to let the model answer it.
+    /// `alreadyGiven` lists the kinds Sal already gave in this conversation; those get a short
+    /// recap instead of the whole thing again. The wording rotates between visits so Sal
+    /// doesn't recite the same script every time.
+    static func answer(to question: String, state: USState, alreadyGiven: Set<Kind> = []) -> Answer? {
+        guard let kind = kind(of: question, state: state) else { return nil }
+        switch kind {
+        case .pulledOver, .rights:
+            let repeated = alreadyGiven.contains(.pulledOver) || alreadyGiven.contains(.rights)
+            let text = repeated ? recap(happeningNow: kind == .pulledOver) : briefing(happeningNow: kind == .pulledOver)
+            return Answer(text: text, citations: citations(briefingSources))
+        case .recording:
+            let text = alreadyGiven.contains(.recording) ? recordingRecap : recordingAnswer
+            return Answer(text: text, citations: citations(recordingSources))
+        }
     }
 
     // MARK: - Rights at a stop
 
+    private static func pick(_ options: [String], _ key: String) -> String {
+        options[SalMemory.shared.nextVariant(key, count: options.count)]
+    }
+
+    private static let nowOpenings = [
+        "I’m with you. Pull over to the right when it’s safe, stay in the car, roll the window down, and keep your hands on the wheel. Here’s where you stand.",
+        "Got it. Find a safe spot on the right, pull over, and stay put with the window down and your hands where the officer can see them. Here’s the quick rundown.",
+        "Okay. Signal, ease over to the right when you can, then stay in the car with the window down and hands on the wheel. Here’s what you need to know."
+    ]
+
+    private static let generalOpenings = [
+        "Here’s the short version. When you see lights behind you, pull over to the right when it’s safe, stay in the car, and keep your hands on the wheel.",
+        "Quick rundown. Lights behind you means pull over to the right when it’s safe, stay in the car, and keep your hands where they can be seen.",
+        "Here’s how it works. Pull over to the right once it’s safe, stay in your seat, and keep your hands on the wheel."
+    ]
+
+    private static let nowClosings = [
+        "I’m listening if anything comes up.",
+        "Ask me anything while you wait.",
+        "I’m right here if you need me."
+    ]
+
+    private static let generalClosings = [
+        "Want me to dig into any of these?",
+        "Which part do you want more on?",
+        "Happy to go deeper on any of that."
+    ]
+
     private static func briefing(happeningNow: Bool) -> String {
-        let opening = happeningNow
-            ? "Okay, I’m right here with you. Take a breath. Pull over to the right when it’s safe, " +
-              "stay in the car, roll your window down, and keep your hands on the wheel. Here’s what you should know."
-            : "Here’s the short version. When you see lights behind you, pull over to the right when it’s safe, " +
-              "stay in the car, and keep your hands on the wheel."
-        let closing = happeningNow ? "I’m listening if you have questions." : "Want me to go deeper on any of these?"
+        let opening = happeningNow ? pick(nowOpenings, "briefing.now.open") : pick(generalOpenings, "briefing.general.open")
+        let closing = happeningNow ? pick(nowClosings, "briefing.now.close") : pick(generalClosings, "briefing.general.close")
         return """
             \(opening) \
             When the officer asks, you do have to show your license, registration, and proof of insurance. \
             Past that, you have the right to stay quiet. You can just say, “I’d rather not answer questions.” \
-            You don’t have to agree to a search of your car. Say calmly, “I don’t consent to searches,” \
+            You don’t have to agree to a search of your car. Just say, “I don’t consent to searches,” \
             but never physically resist. \
             You also have the right to film the stop. If the officer tells you to stay back or keep your hands still, \
             do what they say and keep recording. \
@@ -48,6 +86,17 @@ enum StopBriefing {
             And if something feels wrong, don’t argue at the roadside. You can take it up with a supervisor or in court later. \
             \(closing)
             """
+    }
+
+    /// The same rights in a few words, for when Sal has already gone through them in this chat.
+    private static func recap(happeningNow: Bool) -> String {
+        let recaps = [
+            "Quick recap. License, registration, and insurance when they ask. Beyond that you can stay quiet, you can say no to a search, and you can keep filming as long as you follow orders to stay back.",
+            "Short version: hand over your license, registration, and insurance. You don’t have to answer other questions or agree to a search, and you can record, just do what they say about distance.",
+            "Same as before: show your papers when asked, then you’re allowed to stay quiet, turn down a search, and keep recording while following instructions."
+        ]
+        let recap = pick(recaps, "briefing.recap")
+        return happeningNow ? recap + " " + pick(nowClosings, "briefing.now.close") : recap
     }
 
     /// The official sources behind the briefing, in the order the points come up.
@@ -76,6 +125,9 @@ enum StopBriefing {
         so it doesn’t stop you from openly recording a stop you’re part of. \
         If you’re driving, wait until you’re stopped before you pick up your phone.
         """
+
+    private static let recordingRecap =
+        "Yes, you can keep recording. Just follow any order to stay back or keep your hands still, and don’t hold the phone while you’re driving."
 
     private static let recordingSources = [
         "us-const-amend-1",

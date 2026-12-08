@@ -48,6 +48,9 @@ final class ChatModel {
     /// True while Sal waits a few seconds after answering for a follow-up, with no wake word needed.
     private(set) var isListeningForFollowUp = false
 
+    /// True while the person is holding the circle down to talk (push-to-talk).
+    private(set) var isPushToTalk = false
+
     /// How long Sal keeps listening for a follow-up after answering before going back to “Hey Sal”.
     static let followUpWindow: Duration = .seconds(5)
 
@@ -64,6 +67,10 @@ final class ChatModel {
     @ObservationIgnored private var isEnablingHandsFree = false
     /// True after a spoken question, so Sal listens for a follow-up once it finishes answering.
     @ObservationIgnored private var isInConversation = false
+    /// Finishes a push-to-talk question a moment after the circle is let go.
+    @ObservationIgnored private var pushToTalkTask: Task<Void, Never>?
+    /// Ready-made rights answers already given in this chat, so a repeat gets a short recap.
+    @ObservationIgnored private var briefingsGiven: Set<StopBriefing.Kind> = []
 
     init(state: USState, history: ChatHistoryStore) {
         self.state = state
@@ -77,6 +84,7 @@ final class ChatModel {
             unavailableMessage = reason.message
         }
         speech.preferredLanguage = language
+        SalMemory.shared.beginSession()
         mic.onTranscript = { [weak self] text in self?.handleHandsFreeTranscript(text) }
         speech.onFinishedSpeaking = { [weak self] in self?.resumeHandsFreeIfNeeded() }
     }
@@ -85,7 +93,7 @@ final class ChatModel {
         if speech.isSpeaking { return .speaking }
         if isThinking { return .thinking }
         // While waiting for “Hey Sal”, the orb rests instead of looking like it's taking a question.
-        if mic.isListening && (!handsFree || heardWakeWord) { return .listening }
+        if mic.isListening && (!handsFree || heardWakeWord || isPushToTalk) { return .listening }
         return .idle
     }
 
@@ -116,6 +124,8 @@ final class ChatModel {
         tearDown()
         messages = []
         conversationID = UUID()
+        briefingsGiven = []
+        SalMemory.shared.beginSession()
         // A new session so the model doesn't carry context over from the last conversation.
         if case .success(let responder) = LocalAssistant.makeResponder(for: state) {
             self.responder = responder
@@ -154,6 +164,66 @@ final class ChatModel {
         }
     }
 
+    // MARK: - The circle (tap or hold to talk)
+
+    /// A tap on the circle: stops Sal if it's talking, otherwise starts or sends a question,
+    /// just like the mic button.
+    func tapOrb() {
+        guard !isPushToTalk else { return }
+        if speech.isSpeaking {
+            stopSpeaking()
+        } else if !isThinking, unavailableMessage == nil {
+            toggleListening()
+        }
+    }
+
+    /// The circle is being held down: cut Sal off if it's talking and start listening.
+    /// Works with or without hands-free, and skips the “Hey Sal” wake word.
+    func beginPushToTalk() {
+        guard unavailableMessage == nil, !isThinking else { return }
+        pushToTalkTask?.cancel()
+        pushToTalkTask = nil
+        silenceTask?.cancel()
+        speech.stop()
+        endConversation()
+        heardWakeWord = false
+        questionStart = nil
+        isPushToTalk = true
+        Task {
+            do {
+                try await mic.start(language: language)
+            } catch {
+                isPushToTalk = false
+                errorMessage = error.localizedDescription
+                resumeHandsFreeIfNeeded()
+            }
+        }
+    }
+
+    /// The circle was let go: send what was said. Waits a beat first so the last word,
+    /// often still being recognized at the moment of release, isn't cut off.
+    func endPushToTalk() {
+        guard isPushToTalk, pushToTalkTask == nil else { return }
+        pushToTalkTask = Task {
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            let question = Self.cleanQuestion(mic.stop())
+            isPushToTalk = false
+            pushToTalkTask = nil
+            if question.isEmpty {
+                resumeHandsFreeIfNeeded()
+            } else {
+                send(question)
+            }
+        }
+    }
+
+    private func cancelPushToTalk() {
+        pushToTalkTask?.cancel()
+        pushToTalkTask = nil
+        isPushToTalk = false
+    }
+
     /// Interrupts Sal mid-sentence.
     func stopSpeaking() {
         speech.stop()
@@ -165,7 +235,10 @@ final class ChatModel {
         guard !prompt.isEmpty, !isThinking else { return }
         // Someone being pulled over, or asking about filming, gets their rights right away.
         // This works even on phones that can't run the on-device model.
-        if let answer = StopBriefing.answer(to: prompt, state: state) {
+        if let kind = StopBriefing.kind(of: prompt, state: state),
+           let answer = StopBriefing.answer(to: prompt, state: state, alreadyGiven: briefingsGiven) {
+            briefingsGiven.insert(kind)
+            SalMemory.shared.learn(from: prompt, topics: [kind == .recording ? "Recording the police" : "Rights at a traffic stop"])
             giveReadyAnswer(answer, after: prompt)
             return
         }
@@ -182,6 +255,8 @@ final class ChatModel {
         // Look up the official law text the answer should rest on.
         let previousQuestion = messages.last { $0.role == .user }?.text
         let grounding = LawLibrary.shared.search(prompt, state: state, previousQuestion: previousQuestion)
+        // Remember who's asking and what about, so later answers (and later chats) fit them better.
+        SalMemory.shared.learn(from: prompt, topics: grounding.prefix(2).map(\.document.displayTitle))
         messages.append(Message(role: .user, text: prompt))
         let sources = LawLibrary.citations(for: grounding)
         let reply = Message(role: .assistant, text: "", sources: sources.isEmpty ? nil : sources)
@@ -299,7 +374,7 @@ final class ChatModel {
     }
 
     private func resumeHandsFreeIfNeeded() {
-        guard handsFree, !isThinking, !speech.isSpeaking, !mic.isListening else { return }
+        guard handsFree, !isPushToTalk, !isThinking, !speech.isSpeaking, !mic.isListening else { return }
         // Mid-conversation, keep listening for a follow-up so the person doesn't need “Hey Sal” again.
         listenHandsFree(followUp: isInConversation)
     }
@@ -311,7 +386,7 @@ final class ChatModel {
     }
 
     private func handleHandsFreeTranscript(_ text: String) {
-        guard handsFree else { return }
+        guard handsFree, !isPushToTalk else { return }
         if questionStart == nil, let match = text.firstMatch(of: Self.wakePhrase) {
             questionStart = text.distance(from: text.startIndex, to: match.range.upperBound)
             heardWakeWord = true
@@ -344,13 +419,20 @@ final class ChatModel {
         } else if wasFollowUp, question.wholeMatch(of: Self.signOff) != nil {
             // “No thanks”, “that's all” and the like close the conversation without asking the model.
             endConversation()
-            if speaksReplies { speech.speak("Okay. Just say “Hey Sal” if you need me.") }
+            if speaksReplies { speech.speak(Self.signOffReplies.randomElement()!) }
             resumeHandsFreeIfNeeded()
         } else {
             isInConversation = true
             send(question)
         }
     }
+
+    private static let signOffReplies = [
+        "Okay. Just say “Hey Sal” if you need me.",
+        "Sounds good. I’m here when you need me.",
+        "Got it. Say “Hey Sal” anytime.",
+        "Alright, talk soon."
+    ]
 
     /// Short replies that mean the person is done, said in answer to Sal's follow-up listening.
     private static let signOff = /(?:no|nope|nah|no[\s,]+thanks?(?:[\s,]+you)?|that['’]?s[\s,]+(?:all|it)|thanks?(?:[\s,]+you)?(?:[\s,]+sal)?|i['’]?m[\s,]+(?:good|done|all[\s,]+set)|all[\s,]+set|nothing(?:[\s,]+else)?|bye|goodbye|stop)/.ignoresCase()
@@ -388,6 +470,7 @@ final class ChatModel {
     /// for example when the person switches tabs. Hands-free resumes on `resumeAudio()`.
     func pauseAudio() {
         silenceTask?.cancel()
+        cancelPushToTalk()
         endConversation()
         mic.stop()
         speech.stop()

@@ -47,30 +47,75 @@ final class SpeechOutput: NSObject {
 
     private static var voiceCache: [String: AVSpeechSynthesisVoice] = [:]
 
-    /// The most natural installed voice for a language: Premium, then Enhanced, then the default,
-    /// preferring the listener's region (and the US) when several regions exist.
-    /// People can download Premium voices in Settings › Accessibility › Spoken Content › Voices.
-    private static func bestVoice(for languageCode: String, preferredRegion: String?) -> AVSpeechSynthesisVoice? {
-        let cacheKey = "\(languageCode)|\(preferredRegion ?? "")"
-        if let cached = voiceCache[cacheKey] { return cached }
-
-        // NaturalLanguage reports Chinese by script; voices are tagged by region.
-        let voicePrefix = switch languageCode {
+    /// NaturalLanguage reports Chinese by script; voices are tagged by region.
+    private static func voicePrefix(for languageCode: String) -> String {
+        switch languageCode {
         case "zh-Hans": "zh-CN"
         case "zh-Hant": "zh-TW"
         default: languageCode
         }
-        let candidates = AVSpeechSynthesisVoice.speechVoices().filter {
-            ($0.language == voicePrefix || $0.language.hasPrefix(voicePrefix + "-"))
-                && !$0.voiceTraits.contains(.isNoveltyVoice)
+    }
+
+    /// The installed voices for a language, most natural first. Novelty voices are left out.
+    static func voices(for languageCode: String) -> [AVSpeechSynthesisVoice] {
+        let prefix = voicePrefix(for: languageCode)
+        return AVSpeechSynthesisVoice.speechVoices()
+            .filter {
+                ($0.language == prefix || $0.language.hasPrefix(prefix + "-"))
+                    && !$0.voiceTraits.contains(.isNoveltyVoice)
+            }
+            .sorted {
+                if $0.quality != $1.quality { return $0.quality.rawValue > $1.quality.rawValue }
+                return $0.name < $1.name
+            }
+    }
+
+    /// The voice the person picked for a language, or nil to let Sal choose the best one.
+    static func chosenVoiceID(for languageCode: String) -> String? {
+        UserDefaults.standard.string(forKey: "sal.voice.\(languageCode)")
+    }
+
+    static func setChosenVoiceID(_ identifier: String?, for languageCode: String) {
+        UserDefaults.standard.set(identifier, forKey: "sal.voice.\(languageCode)")
+        voiceCache.removeAll()
+    }
+
+    /// Says a short line in the given voice, so people can hear it before keeping it.
+    func preview(languageCode: String) {
+        stop()
+        languageHint = languageCode
+        let samples = [
+            "en": "Hey, it’s Sal. This is how I’ll sound.",
+            "es": "Hola, soy Sal. Así es como voy a sonar.",
+            "fr": "Salut, c’est Sal. Voilà ma voix.",
+            "ar": "مرحبا، أنا سال. هكذا سيكون صوتي.",
+        ]
+        let base = String(languageCode.prefix(2))
+        speak(samples[base] ?? samples["en"]!)
+    }
+
+    /// The voice to use for a language: the person's pick if they made one, otherwise the most
+    /// natural installed voice (Premium, then Enhanced, then the default), preferring the
+    /// listener's region (and the US) when several regions exist.
+    /// People can download Premium voices in Settings › General › Read & Speak › Voices.
+    private static func bestVoice(for languageCode: String, preferredRegion: String?) -> AVSpeechSynthesisVoice? {
+        let cacheKey = "\(languageCode)|\(preferredRegion ?? "")"
+        if let cached = voiceCache[cacheKey] { return cached }
+
+        let prefix = voicePrefix(for: languageCode)
+        if let chosenID = chosenVoiceID(for: languageCode),
+           let chosen = AVSpeechSynthesisVoice(identifier: chosenID) {
+            voiceCache[cacheKey] = chosen
+            return chosen
         }
+        let candidates = voices(for: languageCode)
         func score(_ voice: AVSpeechSynthesisVoice) -> Int {
             var score = voice.quality.rawValue * 10
             if let preferredRegion, voice.language.hasSuffix("-" + preferredRegion) { score += 3 }
             if voice.language.hasSuffix("-US") { score += 1 }
             return score
         }
-        let voice = candidates.max { score($0) < score($1) } ?? AVSpeechSynthesisVoice(language: voicePrefix)
+        let voice = candidates.max { score($0) < score($1) } ?? AVSpeechSynthesisVoice(language: prefix)
         voiceCache[cacheKey] = voice
         return voice
     }

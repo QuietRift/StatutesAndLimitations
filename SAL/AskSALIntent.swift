@@ -27,6 +27,7 @@ struct AskSALIntent: AppIntent {
             case .failure(let reason): throw AskSALError(message: reason.message)
             }
             let grounding = LawLibrary.shared.search(question, state: state)
+            SalMemory.shared.learn(from: question, topics: grounding.prefix(2).map(\.document.displayTitle))
             answer = try await responder.reply(to: question, grounding: grounding)
             sources = LawLibrary.citations(for: grounding)
         }
