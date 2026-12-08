@@ -139,7 +139,7 @@ final class SalMemory: @unchecked Sendable {
         }
         let topics = profile.topicCounts.sorted { $0.value > $1.value }.prefix(4).map(\.key)
         if !topics.isEmpty {
-            lines.append("Laws they've asked about before: \(topics.joined(separator: "; ")).")
+            lines.append("Laws they've asked about before, for background only (don't bring these up unless this question is about them): \(topics.joined(separator: "; ")).")
         }
         if let last = profile.recentQuestions.last(where: { $0.date < sessionStart }) {
             lines.append("Last time they asked: “\(last.text.prefix(120))”.")
