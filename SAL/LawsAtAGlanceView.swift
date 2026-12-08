@@ -5,7 +5,6 @@ import SwiftUI
 struct LawsAtAGlanceView: View {
     let state: USState
     let onAsk: (String) -> Void
-    let onSelectState: (USState) -> Void
 
     private enum Route: Hashable {
         case topic(String)
@@ -15,7 +14,8 @@ struct LawsAtAGlanceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var path: [Route] = []
-    @State private var showsStatePicker = false
+    @State private var showsHistory = false
+    @Environment(ChatHistoryStore.self) private var historyStore
     private var favorites: FavoriteLaws { .shared }
 
     private var topics: [LawTopic] { state == .michigan ? LawTopic.michigan : [] }
@@ -53,14 +53,9 @@ struct LawsAtAGlanceView: View {
                     FavoritesView(onOpenTopic: { path.append(.topic($0.id)) })
                 }
             }
-            .sheet(isPresented: $showsStatePicker) {
-                StateSelectionView(
-                    suggestedState: state,
-                    message: "Choose which state’s laws you want Sal to cover."
-                ) { newState in
-                    showsStatePicker = false
-                    if newState != state { onSelectState(newState) }
-                }
+            .sheet(isPresented: $showsHistory) {
+                HistoryView(showsDoneButton: true)
+                    .environment(historyStore)
             }
         }
     }
@@ -68,47 +63,22 @@ struct LawsAtAGlanceView: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            SalShieldLogo()
-                .frame(width: 44, height: 50)
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Sal")
-                    .font(.system(.title, weight: .heavy))
-                    .foregroundStyle(LawsStyle.primaryText(colorScheme))
-                Text("Statute & Limitations")
-                    .font(.caption)
-                    .fontWeight(.medium)
-                    .foregroundStyle(LawsStyle.secondaryText(colorScheme))
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("Sal, Statute & Limitations")
-            .accessibilityAddTraits(.isHeader)
-
-            Spacer(minLength: 8)
-
+        HStack {
+            Spacer()
             Button {
-                showsStatePicker = true
+                showsHistory = true
             } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .foregroundStyle(LawsStyle.blue)
-                    Text(state.name)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(LawsStyle.primaryText(colorScheme))
-                        .lineLimit(1)
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(LawsStyle.secondaryText(colorScheme))
-                }
-                .font(.subheadline)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(Capsule().fill(LawsStyle.cardFill(colorScheme)))
-                .shadow(color: LawsStyle.cardShadow(colorScheme), radius: 10, y: 4)
+                Label("History", systemImage: "clock.arrow.circlepath")
+                    .labelStyle(.titleAndIcon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(LawsStyle.primaryText(colorScheme))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(Capsule().fill(LawsStyle.cardFill(colorScheme)))
+                    .shadow(color: LawsStyle.cardShadow(colorScheme), radius: 10, y: 4)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("State: \(state.name)")
-            .accessibilityHint("Changes which state’s laws Sal covers.")
+            .accessibilityHint("Shows your past chats with Sal and what Sal remembers.")
         }
         .padding(.top, 8)
     }
@@ -575,29 +545,6 @@ private struct TopicTile: View {
     }
 }
 
-/// Sal's shield-and-scales mark, as on the welcome screen.
-struct SalShieldLogo: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Image(systemName: "shield")
-                    .resizable()
-                    .scaledToFit()
-                Image(systemName: "scalemass")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: geometry.size.width * 0.5)
-                    .offset(y: -geometry.size.height * 0.04)
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .foregroundStyle(LawsStyle.primaryText(colorScheme))
-        .accessibilityHidden(true)
-    }
-}
-
 /// A blue orb with a soft glow, like Sal's orb in Chat.
 private struct GlowingIcon: View {
     let systemImage: String
@@ -722,5 +669,6 @@ enum LawsFooter {
 }
 
 #Preview {
-    LawsAtAGlanceView(state: .michigan, onAsk: { _ in }, onSelectState: { _ in })
+    LawsAtAGlanceView(state: .michigan, onAsk: { _ in })
+        .environment(ChatHistoryStore(fileName: "preview-history.json"))
 }
