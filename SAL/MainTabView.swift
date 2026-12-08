@@ -1,10 +1,10 @@
 import SwiftUI
 
-/// The app's home after onboarding: Chat, Laws, and History.
+/// The app's home after onboarding: Chat and Laws. History opens from a button at the top of each.
 struct MainTabView: View {
     @Binding var stateCode: String
 
-    private enum AppTab: Hashable { case chat, laws, history }
+    private enum AppTab: Hashable { case chat, laws }
 
     @State private var selectedTab = AppTab.chat
     @State private var history = ChatHistoryStore.shared
@@ -14,9 +14,7 @@ struct MainTabView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            ChatView(state: state, history: history, pendingQuestion: $pendingQuestion) { newState in
-                stateCode = newState.rawValue
-            }
+            ChatView(state: state, history: history, pendingQuestion: $pendingQuestion)
             // Rebuild the chat when the state changes so Sal's instructions match it.
             .id(state)
             .tabItem { Label("Chat", systemImage: "bubble.left.and.bubble.right.fill") }
@@ -25,15 +23,9 @@ struct MainTabView: View {
             LawsAtAGlanceView(state: state, onAsk: { question in
                 pendingQuestion = question
                 selectedTab = .chat
-            }, onSelectState: { newState in
-                stateCode = newState.rawValue
             })
             .tabItem { Label("Laws", systemImage: "book.fill") }
             .tag(AppTab.laws)
-
-            HistoryView()
-                .tabItem { Label("History", systemImage: "clock.arrow.circlepath") }
-                .tag(AppTab.history)
         }
         .environment(history)
     }

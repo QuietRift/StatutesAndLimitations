@@ -4,10 +4,9 @@ import SwiftUI
 struct ChatView: View {
     /// A question handed over from another tab, such as Laws At A Glance. Cleared once sent.
     @Binding var pendingQuestion: String?
-    let onSelectState: (USState) -> Void
-
     @State private var model: ChatModel
-    @State private var showsStatePicker = false
+    @State private var showsHistory = false
+    @Environment(ChatHistoryStore.self) private var historyStore
     /// Remembers whether “Hey Sal” hands-free listening was on, so it starts again when the app opens.
     @AppStorage("sal.handsFreeEnabled") private var handsFreeEnabled = false
     @AppStorage("sal.voiceTipDismissed") private var voiceTipDismissed = false
@@ -24,9 +23,8 @@ struct ChatView: View {
     @State private var isHoldingOrb = false
     @State private var holdTimer: Task<Void, Never>?
 
-    init(state: USState, history: ChatHistoryStore, pendingQuestion: Binding<String?>, onSelectState: @escaping (USState) -> Void) {
+    init(state: USState, history: ChatHistoryStore, pendingQuestion: Binding<String?>) {
         _pendingQuestion = pendingQuestion
-        self.onSelectState = onSelectState
         _model = State(initialValue: ChatModel(state: state, history: history))
     }
 
@@ -93,29 +91,12 @@ struct ChatView: View {
                     .accessibilityHint("When on, say “Hey Sal” followed by your question.")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showsStatePicker = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: "mappin.and.ellipse")
-                            Text(model.state.rawValue)
-                                .fontWeight(.semibold)
-                        }
-                    }
-                    .accessibilityLabel("State: \(model.state.name)")
-                    .accessibilityHint("Changes which state’s laws Sal covers.")
+                    HistoryButton { showsHistory = true }
                 }
             }
-            .sheet(isPresented: $showsStatePicker) {
-                StateSelectionView(
-                    suggestedState: model.state,
-                    message: "Choose which state’s laws you want Sal to cover."
-                ) { state in
-                    showsStatePicker = false
-                    guard state != model.state else { return }
-                    model.tearDown()
-                    onSelectState(state)
-                }
+            .sheet(isPresented: $showsHistory) {
+                HistoryView(showsDoneButton: true)
+                    .environment(historyStore)
             }
             .alert("Something went wrong", isPresented: Binding(
                 get: { model.errorMessage != nil },
@@ -451,5 +432,7 @@ private struct SourceList: View {
 }
 
 #Preview {
-    ChatView(state: .michigan, history: ChatHistoryStore(fileName: "preview-history.json"), pendingQuestion: .constant(nil), onSelectState: { _ in })
+    let history = ChatHistoryStore(fileName: "preview-history.json")
+    ChatView(state: .michigan, history: history, pendingQuestion: .constant(nil))
+        .environment(history)
 }

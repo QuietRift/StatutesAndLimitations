@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct HistoryView: View {
+    /// True when History is shown as a sheet from Chat or Laws, so it needs a way to close.
+    var showsDoneButton = false
+
     @Environment(ChatHistoryStore.self) private var history
+    @Environment(\.dismiss) private var dismiss
     @State private var confirmsClearAll = false
     @State private var showsMemory = false
 
@@ -45,9 +49,13 @@ struct HistoryView: View {
                         Label("What Sal Remembers", systemImage: "brain.head.profile")
                     }
                 }
-                if !history.conversations.isEmpty {
-                    ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    if !history.conversations.isEmpty {
                         Button("Clear All", role: .destructive) { confirmsClearAll = true }
+                    }
+                    if showsDoneButton {
+                        Button("Done") { dismiss() }
+                            .fontWeight(.semibold)
                     }
                 }
             }
@@ -58,6 +66,19 @@ struct HistoryView: View {
                 Text("This can’t be undone.")
             }
         }
+    }
+}
+
+/// The History button at the top of Chat and Laws, where the state used to be shown.
+struct HistoryButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label("History", systemImage: "clock.arrow.circlepath")
+                .labelStyle(.titleAndIcon)
+        }
+        .accessibilityHint("Shows your past chats with Sal and what Sal remembers.")
     }
 }
 
