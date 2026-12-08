@@ -78,7 +78,9 @@ private final class FoundationModelResponder: ChatResponder {
             Each question comes with excerpts of official law: statutes and the state constitution \
             from the \(state.name) Legislature, the U.S. Constitution, and state police guidance. \
             Base your answer on those excerpts and name the one you relied on in plain words, \
-            for example “Michigan’s hands-free law, section 602b” or “the Fourth Amendment”. \
+            using its section number or amendment from the excerpt label. \
+            Answer only the question just asked. Don’t bring up a law from an earlier question \
+            or from what you remember about the person unless this question is about it. \
             Never mention a section number, fine, jail term, or point value that isn’t in the excerpts. \
             If the excerpts don’t answer the question, say you can’t confirm the exact law \
             and suggest checking \(officialSite). \

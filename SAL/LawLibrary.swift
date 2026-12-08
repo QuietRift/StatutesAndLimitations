@@ -121,22 +121,29 @@ final class LawLibrary: @unchecked Sendable {
         let query = Self.expand(question)
         var queryTerms = Set(Self.terms(in: query))
         let normalizedQuery = " \(Self.normalize(query)) "
-        let followUpTerms = previousQuestion.map { Set(Self.terms(in: Self.expand($0))).subtracting(queryTerms) } ?? []
-        let normalizedFollowUp = previousQuestion.map { " \(Self.normalize(Self.expand($0))) " } ?? ""
         let citedSections = Self.citedSections(in: question)
+        // Only lean on the last question for a real follow-up (“what if I refuse?”, “is that a
+        // ticket?”). Otherwise one phone question dragged the hands-free law into the next few
+        // answers, whatever they were about.
+        let followUpContext = Self.isFollowUp(question) ? previousQuestion : nil
+        let followUpTerms = followUpContext.map { Set(Self.terms(in: Self.expand($0))).subtracting(queryTerms) } ?? []
+        let normalizedFollowUp = followUpContext.map { " \(Self.normalize(Self.expand($0))) " } ?? ""
         queryTerms.formUnion(citedSections)
         guard !queryTerms.isEmpty || !followUpTerms.isEmpty else { return [] }
 
         // Document-level boosts: curated keyword phrases, title words, and sections named outright.
         var documentBoost = [Double](repeating: 0, count: documents.count)
         for (d, document) in documents.enumerated() where document.applies(to: state) {
+            var followUpMatches = 0
             for phrase in documentPhrases[d] {
                 if normalizedQuery.contains(phrase) {
                     documentBoost[d] += 4 + Double(phrase.count) / 8
                 } else if !normalizedFollowUp.isEmpty, normalizedFollowUp.contains(phrase) {
-                    documentBoost[d] += 1
+                    followUpMatches += 1
                 }
             }
+            // Capped, so a law with lots of overlapping keywords can't take over a follow-up.
+            documentBoost[d] += Double(min(followUpMatches, 3))
             documentBoost[d] += Double(documentTitleTerms[d].intersection(queryTerms).count) * 0.8
             if citedSections.contains(where: { document.citation.lowercased().hasSuffix($0) }) {
                 documentBoost[d] += 12
@@ -231,6 +238,22 @@ final class LawLibrary: @unchecked Sendable {
         return word
     }
 
+    /// True when a question leans on the one before it, like “what if I refuse?”,
+    /// “what about at a red light?” or “is that a ticket?”.
+    static func isFollowUp(_ question: String) -> Bool {
+        let normalized = " \(normalize(question)) "
+        if followUpOpeners.contains(where: { normalized.hasPrefix(" \($0) ") }) { return true }
+        if followUpPronouns.contains(where: { normalized.contains(" \($0) ") }) { return true }
+        return terms(in: question).count <= 1
+    }
+
+    private static let followUpOpeners = [
+        "what if", "what about", "how about", "and", "but", "also", "then", "so what", "ok what", "okay what",
+        "y si", "y que", "que tal", "pero", "tambien", "entonces"
+    ]
+
+    private static let followUpPronouns = ["that", "this", "those", "them", "eso", "esto", "ese", "esa"]
+
     /// Section numbers named in a question, like “602a” from “MCL 257.602a” or “section 602a”.
     static func citedSections(in text: String) -> [String] {
         let lowered = text.lowercased()
@@ -249,7 +272,11 @@ final class LawLibrary: @unchecked Sendable {
     static func expand(_ question: String) -> String {
         let normalized = " \(normalize(question)) "
         var extra: [String] = []
-        for (words, terms) in synonyms where words.contains(where: { normalized.contains(" \($0) ") }) {
+        func mentions(_ words: [String]) -> Bool { words.contains { normalized.contains(" \($0) ") } }
+        for (words, terms) in synonyms where mentions(words) {
+            extra.append(terms)
+        }
+        for (words, context, terms) in contextualSynonyms where mentions(words) && mentions(context) {
             extra.append(terms)
         }
         return ([question] + extra).joined(separator: " ")
@@ -260,7 +287,6 @@ final class LawLibrary: @unchecked Sendable {
         (["weed", "pot", "cannabis", "thc", "edible", "edibles", "marijuana", "mariguana", "marihuana"], "marihuana"),
         (["pulled", "stopped", "pullover", "detenido", "paro", "pararon"], "traffic stop stopping detain"),
         (["cop", "cops", "officer", "policia", "oficial"], "police officer"),
-        (["phone", "texting", "text", "celular", "telefono", "mensaje", "mensajes"], "mobile electronic device"),
         (["breathalyzer", "breath", "aliento", "soplar"], "preliminary chemical breath analysis"),
         (["blood", "sangre"], "chemical test blood"),
         (["refuse", "refusing", "negarme", "negarse", "rechazar"], "refuse refusal consent"),
@@ -277,6 +303,17 @@ final class LawLibrary: @unchecked Sendable {
         (["speed", "speeding", "velocidad"], "speed limit miles per hour"),
         (["arrest", "arrested", "arrestar", "arresto"], "arrest warrant"),
         (["run", "flee", "huir", "escapar"], "flee elude")
+    ]
+
+    /// Synonyms that only apply when another word shows what the question is about.
+    /// A phone only points to the hands-free law when the question is about using it while
+    /// driving; “can I record the police with my phone” or “can they search my phone” is not.
+    private static let contextualSynonyms: [([String], [String], String)] = [
+        (["phone", "phones", "cellphone", "texting", "text", "texts", "celular", "telefono", "mensaje", "mensajes"],
+         ["drive", "driving", "drives", "driver", "while", "wheel", "red light", "stop light", "stoplight", "gps",
+          "navigation", "hold", "holding", "handheld", "hands free", "hand", "call", "calling", "talk", "talking",
+          "mount", "lap", "manejando", "manejar", "maneje", "conduciendo", "conducir"],
+         "mobile electronic device")
     ]
 
     private static let stopWords: Set<String> = [
