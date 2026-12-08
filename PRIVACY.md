@@ -1,6 +1,6 @@
 # SAL Privacy Policy
 
-_Last updated: December 1, 2026_
+_Last updated: December 8, 2026_
 
 SAL (Statutes & Limitations) is an iPhone app that explains traffic stops, traffic laws and drivers' rights. This policy explains what the app does with your information.
 
@@ -23,6 +23,8 @@ If you allow it, SAL reads your approximate location once to work out which stat
 ## Stored on your device
 
 SAL saves your chosen state, your voice-language setting and your conversation history on your iPhone so you can come back to them. This information stays on your device. You can delete conversations in the History tab, and deleting the app removes all of it.
+
+SAL also keeps a short set of notes on your iPhone so its answers fit you better: things you tell it about yourself (such as your name, that you drive commercially, or that you prefer short answers), which laws you ask about most, and your recent questions. These notes never leave your device. You can see them, turn this off, or erase them in History › What Sal Remembers.
 
 ## Children
 

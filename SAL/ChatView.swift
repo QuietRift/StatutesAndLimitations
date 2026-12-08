@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 struct ChatView: View {
@@ -15,6 +16,13 @@ struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var isComposerFocused: Bool
     @ScaledMetric(relativeTo: .largeTitle) private var orbSize = 170.0
+    /// The voice picked for the current language, or "" for Sal's automatic choice.
+    @State private var chosenVoiceID = ""
+    /// True while a finger is on the circle.
+    @GestureState private var isTouchingOrb = false
+    /// True once a touch on the circle has lasted long enough to count as push-to-talk.
+    @State private var isHoldingOrb = false
+    @State private var holdTimer: Task<Void, Never>?
 
     init(state: USState, history: ChatHistoryStore, pendingQuestion: Binding<String?>, onSelectState: @escaping (USState) -> Void) {
         _pendingQuestion = pendingQuestion
@@ -25,13 +33,8 @@ struct ChatView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Button(action: model.stopSpeaking) {
-                    PulsingOrb(mode: model.orbMode, wordBeat: model.speech.wordBeat)
-                        .frame(width: orbSize, height: orbSize)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(model.speech.isSpeaking ? "Stops Sal from speaking." : "")
-                .padding(.top, 8)
+                orb
+                    .padding(.top, 8)
 
                 Text(statusText)
                     .font(.subheadline.weight(.medium))
@@ -125,13 +128,17 @@ struct ChatView: View {
         }
         .onAppear {
             checkVoice()
+            loadChosenVoice()
             if handsFreeEnabled { model.restoreHandsFree() }
             model.greetIfNeeded()
             sendPendingQuestion()
             model.resumeAudio()
         }
         .onChange(of: pendingQuestion) { sendPendingQuestion() }
-        .onChange(of: model.language) { checkVoice() }
+        .onChange(of: model.language) {
+            checkVoice()
+            loadChosenVoice()
+        }
         // Also catches hands-free turning itself off, for example when mic access is denied.
         .onChange(of: model.handsFree) { handsFreeEnabled = model.handsFree }
         // Release the mic when the app leaves the screen (for example when CarPlay takes over).
@@ -153,14 +160,107 @@ struct ChatView: View {
     }
 
     private var statusText: String {
+        if model.isPushToTalk {
+            return model.mic.transcript.isEmpty ? "Listening… let go to send" : model.mic.transcript
+        }
         switch model.orbMode {
-        case .speaking: "Speaking…"
+        case .speaking: return "Speaking… tap the circle to stop"
         case .listening:
-            if !model.mic.transcript.isEmpty { model.mic.transcript }
-            else if model.isListeningForFollowUp { "Anything else? I’m listening…" }
-            else { "Listening…" }
-        case .thinking: "Thinking…"
-        case .idle: model.isWaitingForWakeWord ? "Say “Hey Sal” and ask your question" : "Tap the mic to talk, or type below"
+            if !model.mic.transcript.isEmpty { return model.mic.transcript }
+            if model.isListeningForFollowUp { return "Anything else? I’m listening…" }
+            return "Listening…"
+        case .thinking: return "Thinking…"
+        case .idle:
+            return model.isWaitingForWakeWord
+                ? "Say “Hey Sal”, or hold the circle and talk"
+                : "Tap or hold the circle to talk, or type below"
+        }
+    }
+
+    // MARK: - The circle
+
+    /// Sal's circle works like a button: tap to start or stop talking, or press and hold to talk
+    /// and let go to send (push-to-talk). A tap while Sal is speaking cuts it off.
+    private var orb: some View {
+        PulsingOrb(mode: model.orbMode, wordBeat: model.speech.wordBeat)
+            .frame(width: orbSize, height: orbSize)
+            .scaleEffect(isTouchingOrb ? 0.94 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: isTouchingOrb)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .updating($isTouchingOrb) { _, touching, _ in touching = true }
+                    .onEnded { _ in releaseOrb(asTap: true) }
+            )
+            .onChange(of: isTouchingOrb) {
+                if isTouchingOrb {
+                    pressOrb()
+                } else {
+                    // Also covers a touch the system cancelled, which never reaches onEnded.
+                    releaseOrb(asTap: false)
+                }
+            }
+            .sensoryFeedback(.impact(weight: .medium), trigger: isHoldingOrb) { _, holding in holding }
+            .sensoryFeedback(.impact(weight: .light), trigger: isHoldingOrb) { _, holding in !holding }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(orbAccessibilityHint)
+            .accessibilityAction { model.tapOrb() }
+    }
+
+    private var orbAccessibilityHint: String {
+        if model.speech.isSpeaking { return "Stops Sal from speaking." }
+        if model.isPushToTalk || model.orbMode == .listening { return "Sends your question." }
+        return "Starts listening. You can also press and hold, talk, and let go to send."
+    }
+
+    /// How long a touch has to last before it counts as push-to-talk rather than a tap.
+    private static let holdDelay: Duration = .milliseconds(280)
+
+    private func pressOrb() {
+        guard model.unavailableMessage == nil, !model.isThinking else { return }
+        holdTimer?.cancel()
+        holdTimer = Task {
+            try? await Task.sleep(for: Self.holdDelay)
+            guard !Task.isCancelled else { return }
+            isHoldingOrb = true
+            model.beginPushToTalk()
+        }
+    }
+
+    private func releaseOrb(asTap: Bool) {
+        holdTimer?.cancel()
+        holdTimer = nil
+        if isHoldingOrb {
+            isHoldingOrb = false
+            model.endPushToTalk()
+        } else if asTap {
+            model.tapOrb()
+        }
+    }
+
+    // MARK: - Voice
+
+    private func loadChosenVoice() {
+        chosenVoiceID = SpeechOutput.chosenVoiceID(for: model.language.languageCode) ?? ""
+    }
+
+    private var voiceSelection: Binding<String> {
+        Binding(
+            get: { chosenVoiceID },
+            set: { newValue in
+                chosenVoiceID = newValue
+                let code = model.language.languageCode
+                SpeechOutput.setChosenVoiceID(newValue.isEmpty ? nil : newValue, for: code)
+                model.speech.preview(languageCode: code)
+            }
+        )
+    }
+
+    private static func qualityLabel(_ voice: AVSpeechSynthesisVoice) -> String {
+        switch voice.quality {
+        case .premium: "\(voice.name) · Premium"
+        case .enhanced: "\(voice.name) · Enhanced"
+        default: "\(voice.name) · Basic"
         }
     }
 
@@ -182,7 +282,7 @@ struct ChatView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "waveform")
                 .foregroundStyle(.tint)
-            Text("Sal sounds much more natural with a downloaded voice. Go to \(voiceSettingsPath), pick your language, and download an Enhanced or Premium voice.")
+            Text("Sal sounds much more natural with a downloaded voice. Go to \(voiceSettingsPath), pick your language, and download an Enhanced or Premium voice. Then choose it from the language button next to the mic.")
                 .font(.footnote)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button {
@@ -245,13 +345,20 @@ struct ChatView: View {
                         Text(language.nativeName).tag(language)
                     }
                 }
+                Picker("Sal’s voice", selection: voiceSelection) {
+                    Text("Automatic (most natural)").tag("")
+                    ForEach(SpeechOutput.voices(for: model.language.languageCode), id: \.identifier) { voice in
+                        Text(Self.qualityLabel(voice)).tag(voice.identifier)
+                    }
+                }
+                .pickerStyle(.menu)
             } label: {
                 Text(model.language.shortCode)
                     .font(.footnote.weight(.bold))
                     .frame(minWidth: 34, minHeight: 34)
                     .background(Circle().strokeBorder(.tint, lineWidth: 1.5))
             }
-            .accessibilityLabel("Listening language")
+            .accessibilityLabel("Language and voice")
             .accessibilityValue(model.language.nativeName)
 
             TextField("Ask about \(model.state.name) traffic laws", text: $model.draft, axis: .vertical)
