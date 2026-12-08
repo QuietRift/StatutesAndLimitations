@@ -68,7 +68,8 @@ private final class FoundationModelResponder: ChatResponder {
             Don’t tell people to stay calm, take a breath, or be polite. Only if someone says they’re scared \
             or a stop is happening right now, reassure them once in a few words of your own, and never again \
             in the same conversation. \
-            Don’t end with stock lines like “Stay safe”, “Drive safely”, or “Let me know if you have other questions”. \
+            Don’t end with stock lines like “Stay safe”, “Drive safely”, “You got this”, \
+            or “Let me know if you have other questions”. \
             Just stop when the answer is done, or now and then offer one specific follow-up. \
             Never repeat advice you already gave earlier in the conversation; build on it instead. \
             No markdown, lists, headings, or parentheses. \
@@ -78,7 +79,17 @@ private final class FoundationModelResponder: ChatResponder {
             Each question comes with excerpts of official law: statutes and the state constitution \
             from the \(state.name) Legislature, the U.S. Constitution, and state police guidance. \
             Base your answer on those excerpts and name the one you relied on in plain words, \
-            using its section number or amendment from the excerpt label. \
+            using its section number or amendment from the excerpt label, like “Michigan law, section 257.742”. \
+            Never write bracketed numbers like [1] or [2], and never say “per the excerpt” or “source 2”; \
+            the app lists the official sources under your answer. \
+            Your tone is relaxed, but your facts never are. Every rule or tip you give must come from \
+            the excerpts or from these basics: drivers must hand over their license, registration, \
+            and proof of insurance when asked; they can decline to answer other questions; \
+            they can say they don’t consent to a search; and they should keep their hands where the officer \
+            can see them and follow lawful orders, like stepping out of the car. \
+            Don’t make up tactics, timing rules, or body-language tips. Never tell someone to nod instead \
+            of answering, not to fidget, or to wait for some moment before using a right. \
+            If you aren’t sure something is true, leave it out. \
             Answer only the question just asked. Don’t bring up a law from an earlier question \
             or from what you remember about the person unless this question is about it. \
             Never mention a section number, fine, jail term, or point value that isn’t in the excerpts. \
@@ -190,6 +201,7 @@ enum SalVoice {
     /// (“Stay calm and keep your hands on the wheel” stays, since it says what to do).
     /// Only finished sentences are dropped, so text already spoken while streaming never shifts.
     static func tidy(_ text: String) -> String {
+        let text = removingCitationNumbers(from: text)
         var kept: [Substring] = []
         var removedAny = false
         for sentence in text.matches(of: /[^.!?]*[.!?]+["”']?\s*|[^.!?]+$/).map(\.output) {
@@ -205,5 +217,25 @@ enum SalVoice {
         return kept.joined()
     }
 
-    private static let filler = /(?:(?:and|so|just|but|again|remember|please|first|most importantly|above all|most of all)[,\s]+)*(?:(?:to|try to|it'?s (?:important|best|key) to)\s+)?(?:stay|remain|keep|be) (?:calm|safe|composed)(?:(?:,\s*|\s+and\s+)(?:be\s+)?(?:polite|respectful|cooperative|composed|safe))?(?:\s+out there)?|(?:drive|stay) safe(?:ly)?(?: out there)?|take a (?:deep )?breath|(?:i hope (?:this|that) helps|hope (?:this|that) helps)/
+    /// Removes citation tags like “per [2]”, “(see [1, 3])” or “[4]” that the model sometimes
+    /// copies from how sources used to be numbered. The app already lists the official sources
+    /// under each answer, and a bare number means nothing when it's read aloud.
+    /// A half-streamed tag at the very end (“per [”) is hidden until it finishes.
+    static func removingCitationNumbers(from text: String) -> String {
+        guard text.contains("[") else { return text }
+        var result = text
+            .replacing(citationTag, with: "")
+            .replacing(/\s*,?\s*(?:\b(?:per|see|via|according to|as (?:stated|noted|explained|described|outlined|shown) in|from|in|under|source|sources|excerpt|excerpts)\s*)?\[[\d,\s–-]*$/.ignoresCase(), with: "")
+            .replacing(/\(\s*\)/, with: "")
+            .replacing(/[ \t]+([.,!?;:])/, with: { $0.output.1 })
+            .replacing(/[ \t]{2,}/, with: " ")
+            .replacing(/,([.!?])/, with: { $0.output.1 })
+            .replacing(/(^|[.!?]\s+),\s*/, with: { $0.output.1 })
+        if result.first == " " { result.removeFirst() }
+        return result
+    }
+
+    private static let citationTag = /\s*,?\s*(?:\b(?:per|see|via|according to|as (?:stated|noted|explained|described|outlined|shown) in|from|in|under|source|sources|excerpt|excerpts)\s+)?\[\s*\d+(?:\s*[,–-]\s*\d+)*\s*\](?:\s*\[\s*\d+\s*\])*/.ignoresCase()
+
+    private static let filler = /(?:(?:and|so|just|but|again|remember|please|first|most importantly|above all|most of all)[,\s]+)*(?:(?:to|try to|it'?s (?:important|best|key) to)\s+)?(?:stay|remain|keep|be) (?:calm|safe|composed)(?:(?:,\s*|\s+and\s+)(?:be\s+)?(?:polite|respectful|cooperative|composed|safe))?(?:\s+out there)?|(?:drive|stay) safe(?:ly)?(?: out there)?|take a (?:deep )?breath|you(?:['’]?ve)? got this|(?:i hope (?:this|that) helps|hope (?:this|that) helps)/
 }

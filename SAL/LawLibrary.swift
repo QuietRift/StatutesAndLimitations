@@ -191,15 +191,17 @@ final class LawLibrary: @unchecked Sendable {
         return excerpts
     }
 
-    /// Formats excerpts for the model's prompt.
+    /// Formats excerpts for the model's prompt. Each excerpt is led by its own name
+    /// (like “MCL 257.742”) rather than a number such as “[2]”, so the model names the
+    /// law in words people understand instead of echoing a bracket number.
     static func promptContext(for excerpts: [LawExcerpt]) -> String {
         guard !excerpts.isEmpty else {
             return "Official sources: none of Sal's official excerpts matched this question."
         }
-        let lines = excerpts.enumerated().map { index, excerpt in
+        let lines = excerpts.map { excerpt in
             let document = excerpt.document
             let act = document.kind == "guidance" || document.act.isEmpty ? document.source : document.act
-            return "[\(index + 1)] \(excerpt.label) (\(act)): \(excerpt.text)"
+            return "- \(excerpt.label) (\(act)): \(excerpt.text)"
         }
         return "Official sources:\n" + lines.joined(separator: "\n")
     }
